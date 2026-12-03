@@ -29,6 +29,9 @@ describe("calculate (community HWI)", () => {
     assert.ok(r.powerPct > 80 && r.powerPct < 95);
     assert.ok(r.windAdjYards < 0, "tailwind reduces yards");
     assert.ok(r.windAimPb < 0, "right wind → aim left");
+    assert.equal(r.absAimYards, r.absAimGrids, "ห่างพินด้านข้าง: 1 green square ≈ 1y");
+    const expectDeg = (Math.atan(r.absAimYards / 245.5) * 180) / Math.PI;
+    assert.ok(Math.abs(r.aimAngleDeg - expectDeg) < 1e-9);
     // VWI ≈ cos45 * 5 * pinHwi
     const cos = Math.cos((45 * Math.PI) / 180);
     assert.ok(Math.abs(r.windAdjYards + cos * 5 * r.pinHwi) < 0.05);

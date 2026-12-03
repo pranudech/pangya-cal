@@ -12,6 +12,8 @@ type Props = {
   totalAimPb: number;
   absAimPb: number;
   absAimGrids: number;
+  absAimYards: number;
+  aimAngleDeg: number;
   aimArrow: string;
   aimDirText: string;
   scale: number;
@@ -27,6 +29,8 @@ export function AimPbRuler({
   totalAimPb,
   absAimPb,
   absAimGrids,
+  absAimYards,
+  aimAngleDeg,
   aimArrow,
   aimDirText,
   scale,
@@ -39,7 +43,10 @@ export function AimPbRuler({
 
   const signedGrids = totalAimPb * 2.5;
   const gridsLabel = Math.round(absAimGrids * 10) / 10;
+  const yardsLabel = Math.round(absAimYards * 10) / 10;
+  const degLabel = Math.round(aimAngleDeg * 100) / 100;
   const pbLabel = Math.round(absAimPb * 10) / 10;
+  const sideLabel = aimArrow === "←" ? "ซ้าย" : aimArrow === "→" ? "ขวา" : "";
 
   const ticks = useMemo(() => {
     const out: number[] = [];
@@ -123,7 +130,7 @@ export function AimPbRuler({
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
               <span className="font-mono text-sm font-extrabold text-py-sky">
-                {aimArrow} {gridsLabel} ช่อง · {pbLabel} PB
+                {degLabel}° {sideLabel} · ห่างพินด้านข้าง {yardsLabel}y
               </span>
               <button type="button" onClick={onOpenPip} className="py-btn-sky px-2.5 py-1 text-[10px]">
                 ลอยเหนือเกม (PiP)
@@ -199,8 +206,8 @@ export function AimPbRuler({
             >
               <div className="absolute -top-0.5 left-1/2 h-0 w-0 -translate-x-1/2 border-x-[5px] border-t-[7px] border-x-transparent border-t-py-sky" />
               <div className="absolute top-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-white/95 px-1.5 py-0.5 font-mono text-[10px] font-bold text-py-sky shadow">
-                {aimArrow} {gridsLabel}
-              </div>
+                  ห่างพิน {yardsLabel}y
+                </div>
             </div>
           </div>
         </div>

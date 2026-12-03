@@ -47,6 +47,10 @@ export type CalcResult = {
   totalAimPb: number;
   absAimPb: number;
   absAimGrids: number;
+  /** Lateral aim yards — same idea as in-game "ห่างพินด้านข้าง" (1 ช่องกรีน ≈ 1y). */
+  absAimYards: number;
+  /** atan(sideYards / pinDistance) in degrees — matches in-game aim ° readout. */
+  aimAngleDeg: number;
   aimArrow: string;
   aimDirText: string;
   overClub: boolean;

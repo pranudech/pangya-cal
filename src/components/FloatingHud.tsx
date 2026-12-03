@@ -210,6 +210,11 @@ export function FloatingHud({
               </span>
               <span className="font-mono text-xs font-bold text-py-sky">PB</span>
             </div>
+            <div className="mt-0.5 font-mono text-[10px] font-bold text-py-ink">
+              {result.aimAngleDeg.toFixed(2)}°{" "}
+              {result.aimArrow === "←" ? "ซ้าย" : result.aimArrow === "→" ? "ขวา" : ""} · ห่างพินด้านข้าง{" "}
+              {result.absAimYards.toFixed(1)}y
+            </div>
           </div>
         </div>
 

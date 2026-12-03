@@ -170,9 +170,15 @@ export function syncPipWindow(
   setText("pip-pct", `${data.result.powerPct.toFixed(1)}%`);
   setText("pip-yds", `${data.result.effectiveYards.toFixed(1)}y`);
   setText("pip-aim", `${data.result.aimArrow} ${data.result.absAimPb.toFixed(2)}`);
-  setText("pip-grids", `${data.result.absAimGrids.toFixed(2)} กรีน`);
+  setText(
+    "pip-grids",
+    `${data.result.absAimGrids.toFixed(1)} ช่อง · ${data.result.absAimYards.toFixed(1)}y`,
+  );
   setText("pip-caliper-txt", `${data.result.effectiveYards.toFixed(1)}y`);
-  setText("pip-dir-txt", `${dirThai} ${data.result.absAimPb.toFixed(2)} PB`);
+  setText(
+    "pip-dir-txt",
+    `${dirThai} ${data.result.absAimPb.toFixed(2)} PB · ${data.result.absAimYards.toFixed(1)}y`,
+  );
 
   const fill = d.getElementById("pip-fill");
   const needle = d.getElementById("pip-needle");
@@ -355,6 +361,8 @@ export function syncPipAimPb(
     totalAimPb: number;
     absAimPb: number;
     absAimGrids: number;
+    absAimYards: number;
+    aimAngleDeg: number;
     aimArrow: string;
     aimDirText: string;
   },
@@ -367,13 +375,14 @@ export function syncPipAimPb(
   };
 
   const signedGrids = data.totalAimPb * 2.5;
-  const gridsLabel = Math.round(data.absAimGrids * 10) / 10;
-  const pbLabel = Math.round(data.absAimPb * 10) / 10;
+  const yardsLabel = Math.round(data.absAimYards * 10) / 10;
+  const degLabel = Math.round(data.aimAngleDeg * 100) / 100;
+  const sideLabel = data.aimArrow === "←" ? "ซ้าย" : data.aimArrow === "→" ? "ขวา" : "";
   const needlePct = Math.max(2, Math.min(98, 50 + (signedGrids / AIM_SPAN_GRIDS) * 50));
 
-  setText("aim-meta", `${data.aimArrow} ${gridsLabel} ช่อง · ${pbLabel} PB`);
-  setText("aim-needle-lbl", `${data.aimArrow} ${gridsLabel}`);
-  setText("aim-hint", `${data.aimDirText} · ยืดให้ 1 ขีด = 1 ช่องกรีน`);
+  setText("aim-meta", `${degLabel}° ${sideLabel} · ห่างพินด้านข้าง ${yardsLabel}y`);
+  setText("aim-needle-lbl", `ห่างพิน ${yardsLabel}y`);
+  setText("aim-hint", `${data.aimDirText} · ทาบให้ตรงค่าห่างพินในเกม`);
 
   const needle = d.getElementById("aim-needle");
   if (needle) needle.style.left = `${needlePct}%`;

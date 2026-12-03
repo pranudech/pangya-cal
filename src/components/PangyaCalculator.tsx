@@ -43,6 +43,12 @@ function aimWord(pb: number) {
   return `${pb < 0 ? "ซ้าย " : "ขวา "}${Math.abs(pb).toFixed(2)} PB`;
 }
 
+function aimSideThai(arrow: string) {
+  if (arrow === "←") return "ซ้าย";
+  if (arrow === "→") return "ขวา";
+  return "";
+}
+
 export function PangyaCalculator() {
   const [preset, setPreset] = useState<PresetKey>(280);
   const [clubs, setClubs] = useState<Club[]>(() => cloneClubs(280));
@@ -212,7 +218,7 @@ export function PangyaCalculator() {
   }
 
   async function copySummary() {
-    const summary = `[Pangya Calc] ${club.name} • ${result.shotLabel} | Power: ${result.powerPct.toFixed(1)}% (${result.effectiveYards.toFixed(1)}y) | Aim: ${result.aimDirText} ${result.absAimPb.toFixed(2)} PB (${result.absAimGrids.toFixed(2)} ช่องกรีน)`;
+    const summary = `[Pangya Calc] ${club.name} • ${result.shotLabel} | Power: ${result.powerPct.toFixed(1)}% (${result.effectiveYards.toFixed(1)}y) | เล็ง: ${result.aimAngleDeg.toFixed(2)}° ${aimSideThai(result.aimArrow)} | ห่างพินด้านข้าง ${result.absAimYards.toFixed(1)}y (${result.absAimPb.toFixed(2)} PB)`;
     try {
       await navigator.clipboard.writeText(summary);
       setCopyFlash(true);
@@ -250,6 +256,8 @@ export function PangyaCalculator() {
         totalAimPb: result.totalAimPb,
         absAimPb: result.absAimPb,
         absAimGrids: result.absAimGrids,
+        absAimYards: result.absAimYards,
+        aimAngleDeg: result.aimAngleDeg,
         aimArrow: result.aimArrow,
         aimDirText: result.aimDirText,
       });
@@ -297,10 +305,12 @@ export function PangyaCalculator() {
         totalAimPb: result.totalAimPb,
         absAimPb: result.absAimPb,
         absAimGrids: result.absAimGrids,
+        absAimYards: result.absAimYards,
+        aimAngleDeg: result.aimAngleDeg,
         aimArrow: result.aimArrow,
         aimDirText: result.aimDirText,
       });
-      showToast("เปิดไม้บรรทัดช่องกรีนแล้ว — ยืดให้ 1 ขีด = 1 ช่อง แล้วทาบ PIN ที่หลุม");
+      showToast("เปิดไม้บรรทัดแล้ว — ทาบจนเกมขึ้นห่างพินด้านข้างตรงค่าที่คำนวณ");
       return;
     }
     if (usedFallback) {
@@ -967,10 +977,15 @@ export function PangyaCalculator() {
                   <span className="font-mono text-sm font-bold text-py-sky">PB</span>
                 </div>
                 <div className="mt-1 flex items-center justify-between font-mono text-xs">
-                  <span className="font-semibold text-py-sky">{result.aimDirText}</span>
-                  <span className="font-bold text-py-gold-deep">
-                    {result.absAimGrids.toFixed(2)} กรีน
+                  <span className="font-semibold text-py-sky">
+                    {result.aimAngleDeg.toFixed(2)}° {aimSideThai(result.aimArrow)}
                   </span>
+                  <span className="font-bold text-py-gold-deep">
+                    {result.absAimGrids.toFixed(1)} ช่อง
+                  </span>
+                </div>
+                <div className="mt-0.5 font-mono text-xs font-bold text-py-ink">
+                  ห่างพินด้านข้าง {result.absAimYards.toFixed(1)}y
                 </div>
               </div>
             </div>
@@ -1139,6 +1154,8 @@ export function PangyaCalculator() {
         totalAimPb={result.totalAimPb}
         absAimPb={result.absAimPb}
         absAimGrids={result.absAimGrids}
+        absAimYards={result.absAimYards}
+        aimAngleDeg={result.aimAngleDeg}
         aimArrow={result.aimArrow}
         aimDirText={result.aimDirText}
         scale={aimPbScale}

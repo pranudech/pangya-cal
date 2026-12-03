@@ -109,6 +109,11 @@ export function calculate(input: CalcInput): CalcResult {
   const totalAimPb = windAimPb + slopeAimPb + curveAimPb;
   const absAimPb = Math.abs(totalAimPb);
   const absAimGrids = absAimPb * 2.5; // 1 PB ≈ 2.5 ช่องกรีน (1 ช่อง = 0.4 PB)
+  // Matches in-game "ห่างพินด้านข้าง": 1 ช่องกรีน ≈ 1y
+  const absAimYards = absAimGrids;
+  // Same relation as game aim °: sideYards = pinDist * tan(°); ° = atan(y / pinDist)
+  const aimAngleDeg =
+    dist > 0 ? (Math.atan(absAimYards / dist) * 180) / Math.PI : 0;
 
   let aimArrow = "↑";
   let aimDirText = "เล็งตรงหลุม (Center)";
@@ -139,6 +144,8 @@ export function calculate(input: CalcInput): CalcResult {
     totalAimPb,
     absAimPb,
     absAimGrids,
+    absAimYards,
+    aimAngleDeg,
     aimArrow,
     aimDirText,
     overClub: powerPct > 100.5,

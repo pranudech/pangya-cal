@@ -1,26 +1,326 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Light Pangya HUD theme — sky fairway, white panels, cyan chrome */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-py-ink: #1a3348;
+  --color-py-ink-soft: #3d5a70;
+  --color-py-muted: #6b8799;
+  --color-py-navy: #f3f9fc;
+  --color-py-panel: #ffffff;
+  --color-py-panel-2: #f0f7fb;
+  --color-py-cyan: #1490c8;
+  --color-py-cyan-soft: #4eb6e0;
+  --color-py-cyan-deep: #0d74a8;
+  --color-py-mint: #2e9e3a;
+  --color-py-mint-deep: #1f7a2c;
+  --color-py-gold: #c99210;
+  --color-py-gold-deep: #a67808;
+  --color-py-sky: #1490c8;
+  --color-py-sky-soft: #4eb6e0;
+  --color-py-fairway: #5cb85c;
+  --color-py-fairway-deep: #3d8f3d;
+  --color-py-danger: #e04545;
+  --font-sans: var(--font-prompt), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  color: var(--color-py-ink);
+  background-color: #e8f4fa;
+  background-image:
+    radial-gradient(ellipse 90% 50% at 50% -8%, rgba(78, 182, 224, 0.35), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 0% 90%, rgba(92, 184, 92, 0.16), transparent 50%),
+    radial-gradient(ellipse 45% 35% at 100% 80%, rgba(201, 146, 16, 0.1), transparent 50%),
+    linear-gradient(180deg, #d8eef8 0%, #eef7fb 40%, #f5fbf6 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 16px;
+  width: 16px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #4eb6e0, #1490c8);
+  border: 2px solid #fff;
+  cursor: pointer;
+  margin-top: -6px;
+  box-shadow: 0 2px 6px rgba(20, 144, 200, 0.4);
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 4px;
+  cursor: pointer;
+  background: linear-gradient(90deg, #c5e4f2, #8ecce6);
+  border-radius: 999px;
+}
+
+.pangya-bar-gradient {
+  background: linear-gradient(
+    90deg,
+    #1a3d8f 0%,
+    #2f8fff 16%,
+    #2fd17a 36%,
+    #a8e63a 52%,
+    #ffd400 68%,
+    #ff8a00 82%,
+    #ff3b3b 94%,
+    #ff6b8a 100%
+  );
+}
+
+.py-panel {
+  background: linear-gradient(180deg, #ffffff 0%, #f7fbfe 100%);
+  border: 1.5px solid rgba(20, 144, 200, 0.28);
+  border-radius: 1rem;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9),
+    0 8px 24px rgba(26, 80, 120, 0.08);
+}
+
+.py-panel-hero {
+  background: linear-gradient(180deg, #ffffff 0%, #eef8fc 100%);
+  border: 1.5px solid rgba(20, 144, 200, 0.4);
+  border-radius: 1rem;
+  box-shadow:
+    0 0 0 1px rgba(201, 146, 16, 0.18),
+    0 10px 28px rgba(26, 80, 120, 0.1);
+}
+
+.py-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f3f9fc 100%);
+  border: 1px solid rgba(20, 144, 200, 0.2);
+  border-radius: 0.85rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.py-header {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(236, 247, 252, 0.92) 100%);
+  border-bottom: 1.5px solid rgba(20, 144, 200, 0.25);
+  box-shadow: 0 6px 18px rgba(26, 80, 120, 0.06);
+  backdrop-filter: blur(12px);
+}
+
+.py-title {
+  background: linear-gradient(90deg, #0d74a8, #2e9e3a 50%, #c99210 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.py-section-title {
+  color: #1490c8;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.py-section-title--mint {
+  color: #2e9e3a;
+}
+.py-section-title--sky {
+  color: #0d74a8;
+}
+.py-section-title--lilac {
+  color: #6d5acd;
+}
+
+.py-label {
+  color: #6b8799;
+}
+.py-muted {
+  color: #6b8799;
+}
+.py-ink {
+  color: #1a3348;
+}
+
+.py-chip {
+  border: 1px solid rgba(20, 144, 200, 0.22);
+  background: linear-gradient(180deg, #ffffff, #eef6fa);
+  color: #3d5a70;
+  border-radius: 0.65rem;
+  font-weight: 600;
+  transition: filter 0.12s ease, box-shadow 0.12s ease;
+}
+.py-chip:hover {
+  filter: brightness(0.98);
+  box-shadow: 0 2px 8px rgba(20, 144, 200, 0.12);
+}
+
+.py-chip-active {
+  border-color: #1490c8;
+  background: linear-gradient(180deg, #4eb6e0 0%, #1490c8 100%);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(20, 144, 200, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.py-chip-sky-active {
+  border-color: #0d74a8;
+  background: linear-gradient(180deg, #6bc4e8 0%, #1490c8 100%);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(20, 144, 200, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.py-chip-mint-active {
+  border-color: #2e9e3a;
+  background: linear-gradient(180deg, #6fd678 0%, #2e9e3a 100%);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(46, 158, 58, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.py-btn-primary {
+  background: linear-gradient(180deg, #6bc4e8 0%, #1490c8 55%, #0d74a8 100%);
+  color: #fff;
+  border: 1.5px solid #fff;
+  border-radius: 999px;
+  font-weight: 800;
+  box-shadow: 0 0 0 1px rgba(13, 116, 168, 0.35), 0 6px 16px rgba(20, 144, 200, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.py-btn-primary:hover {
+  filter: brightness(1.04);
+}
+
+.py-btn-sky {
+  background: linear-gradient(180deg, #7fd0ee 0%, #1490c8 100%);
+  color: #fff;
+  border: 1.5px solid #fff;
+  border-radius: 999px;
+  font-weight: 800;
+  box-shadow: 0 0 0 1px rgba(20, 144, 200, 0.3), 0 6px 14px rgba(20, 144, 200, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.py-btn-gold {
+  background: linear-gradient(180deg, #ffd86a 0%, #e0a820 100%);
+  color: #4a3800;
+  border: 1.5px solid #fff;
+  border-radius: 999px;
+  font-weight: 800;
+  box-shadow: 0 0 0 1px rgba(201, 146, 16, 0.35), 0 6px 14px rgba(201, 146, 16, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.py-btn-rose {
+  background: linear-gradient(180deg, #ff8f8f 0%, #e04545 100%);
+  color: #fff;
+  border: 1.5px solid #fff;
+  border-radius: 999px;
+  font-weight: 700;
+  box-shadow: 0 0 0 1px rgba(224, 69, 69, 0.3), 0 4px 12px rgba(224, 69, 69, 0.2);
+}
+
+.py-badge {
+  border-radius: 999px;
+  border: 1px solid rgba(20, 144, 200, 0.28);
+  background: #e5f5fb;
+  color: #0d74a8;
+  font-weight: 700;
+}
+.py-badge-mint {
+  border-color: rgba(46, 158, 58, 0.35);
+  background: #e8f8ea;
+  color: #1f7a2c;
+}
+.py-badge-sky {
+  border-color: rgba(20, 144, 200, 0.35);
+  background: #e5f5fb;
+  color: #0d74a8;
+}
+.py-badge-gold {
+  border-color: rgba(201, 146, 16, 0.4);
+  background: #fff6dd;
+  color: #a67808;
+}
+.py-badge-rose {
+  border-color: rgba(224, 69, 69, 0.35);
+  background: #ffe8e8;
+  color: #c23030;
+}
+
+.py-unit {
+  border-radius: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.2rem 0.45rem;
+  background: #e5f5fb;
+  color: #0d74a8;
+}
+
+.py-toast {
+  background: #ffffff;
+  border: 1.5px solid rgba(20, 144, 200, 0.35);
+  color: #1a3348;
+  box-shadow: 0 12px 28px rgba(26, 80, 120, 0.15);
+}
+
+.py-hud {
+  background: linear-gradient(180deg, #ffffff, #eef7fb);
+  border: 2px solid rgba(20, 144, 200, 0.45);
+  box-shadow:
+    0 0 0 1px rgba(201, 146, 16, 0.2),
+    0 16px 40px rgba(26, 80, 120, 0.18);
+  color: #1a3348;
+}
+
+.py-hud-bar {
+  background: linear-gradient(90deg, #1490c8, #4eb6e0 40%, #2e9e3a 75%, #e0a820);
+}
+
+.py-input-box {
+  border: 1px solid rgba(20, 144, 200, 0.28);
+  background: #fff;
+  border-radius: 0.5rem;
+  color: #1a3348;
+}
+.py-input-box:focus {
+  outline: none;
+  border-color: #1490c8;
+  box-shadow: 0 0 0 3px rgba(20, 144, 200, 0.15);
+}
+
+.py-track {
+  background: #eef6fa;
+  border: 1px solid rgba(20, 144, 200, 0.22);
+  border-radius: 0.65rem;
+}
+
+.py-fairway {
+  background:
+    radial-gradient(circle at 25% 25%, rgba(255, 255, 255, 0.25), transparent 40%),
+    linear-gradient(180deg, #8fd18f 0%, #5cb85c 50%, #3d8f3d 100%);
+  border: 1.5px solid rgba(46, 158, 58, 0.4);
+}
+
+@keyframes py-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+.py-bob {
+  animation: py-bob 2.4s ease-in-out infinite;
 }

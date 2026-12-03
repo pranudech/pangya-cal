@@ -199,15 +199,17 @@ export async function openPipCaliper(): Promise<{ win: Window | null; usedFallba
       <title>Pangya Caliper</title>
       <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-        body { background: linear-gradient(180deg, #fff, #eef7fb); color: #1a3348; padding: 8px 10px; user-select: none; overflow: hidden; }
-        .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
+        html, body { height: 100%; }
+        body { background: #eef7fb; color: #1a3348; user-select: none; overflow: hidden; display: flex; flex-direction: column; padding: 0; }
+        .top { flex-shrink: 0; padding: 6px 10px 4px; background: linear-gradient(180deg, #fff, #eef7fb); border-bottom: 1px solid rgba(20,144,200,0.25); }
+        .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
         .title { font-size: 11px; font-weight: 800; color: #0d74a8; }
         .meta { font-size: 11px; font-family: monospace; font-weight: 800; color: #1f7a2c; }
-        .track { position: relative; height: 52px; background: #eef6fa; border: 2px solid rgba(20,144,200,0.35); border-radius: 10px; overflow: hidden; }
+        .hint { margin-top: 2px; font-size: 10px; color: #6b8799; display: flex; justify-content: space-between; font-family: monospace; }
+        .track { position: relative; flex: 1; min-height: 52px; background: #eef6fa; border-top: 1px solid rgba(20,144,200,0.35); overflow: hidden; }
         .fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #1a3d8f 0%, #2f8fff 16%, #2fd17a 36%, #a8e63a 52%, #ffd400 68%, #ff8a00 82%, #ff3b3b 94%, #ff6b8a 100%); opacity: 0.9; }
         .needle { position: absolute; top: 0; bottom: 0; width: 3px; background: #e04545; box-shadow: 0 0 8px #e04545; }
-        .needle-lbl { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,0.95); color: #1f7a2c; font-family: monospace; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
-        .hint { margin-top: 5px; font-size: 10px; color: #6b8799; display: flex; justify-content: space-between; font-family: monospace; }
+        .needle-lbl { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,0.95); color: #1f7a2c; font-family: monospace; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
         .tick { position: absolute; top: 0; width: 1px; background: rgba(0,0,0,0.12); }
         .tick.major { background: rgba(0,0,0,0.28); height: 100%; }
         .tick.minor { height: 50%; }
@@ -217,8 +219,11 @@ export async function openPipCaliper(): Promise<{ win: Window | null; usedFallba
 
     pipWin.document.body.innerHTML = `
       <div class="top">
-        <span class="title" id="cal-title">Caliper • 1W = 280y</span>
-        <span class="meta" id="cal-meta">247.5y · 88.4%</span>
+        <div class="row">
+          <span class="title" id="cal-title">Caliper • 1W = 280y</span>
+          <span class="meta" id="cal-meta">247.5y · 88.4%</span>
+        </div>
+        <div class="hint"><span>0y</span><span id="cal-hint">ทาบให้ตรงเกจ 0–100% ในเกม</span><span id="cal-max">280y</span></div>
       </div>
       <div class="track" id="cal-track">
         <div class="fill" id="cal-fill" style="width:88%"></div>
@@ -227,7 +232,6 @@ export async function openPipCaliper(): Promise<{ win: Window | null; usedFallba
           <div class="needle-lbl" id="cal-needle-lbl">247.5y</div>
         </div>
       </div>
-      <div class="hint"><span>0y</span><span id="cal-hint">ทาบให้ตรงเกจ 0–100% ในเกม</span><span id="cal-max">280y</span></div>
     `;
 
     return { win: pipWin, usedFallback: false };
@@ -279,9 +283,10 @@ export function syncPipCaliper(
   ticks.innerHTML = html;
 }
 
-const AIM_SPAN_PB = 3;
+/** Half-span in green-grid squares (round integer ticks; 1 ช่อง = 0.4 PB). */
+const AIM_SPAN_GRIDS = 8;
 
-/** Slim always-on-top PB aim ruler — resize the PiP window to match 1 PB in-game. */
+/** Slim always-on-top green-grid aim ruler — resize so 1 tick = 1 in-game square. */
 export async function openPipAimPb(): Promise<{ win: Window | null; usedFallback: boolean }> {
   if (!("documentPictureInPicture" in window) || !window.documentPictureInPicture) {
     return { win: null, usedFallback: true };
@@ -295,44 +300,46 @@ export async function openPipAimPb(): Promise<{ win: Window | null; usedFallback
 
     pipWin.document.head.innerHTML = `
       <meta charset="UTF-8">
-      <title>Pangya Aim PB</title>
+      <title>Pangya Aim Grids</title>
       <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
         html, body { height: 100%; }
-        body { background: linear-gradient(180deg, #fff, #eef8ef); color: #1a3348; padding: 8px 10px; user-select: none; overflow: hidden; display: flex; flex-direction: column; }
-        .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; flex-shrink: 0; }
+        body { background: #eef8ef; color: #1a3348; user-select: none; overflow: hidden; display: flex; flex-direction: column; padding: 0; }
+        .top { flex-shrink: 0; padding: 6px 10px 4px; background: linear-gradient(180deg, #fff, #eef8ef); border-bottom: 1px solid rgba(20,144,200,0.25); }
+        .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
         .title { font-size: 11px; font-weight: 800; color: #0d74a8; }
         .meta { font-size: 11px; font-family: monospace; font-weight: 800; color: #0d74a8; }
-        .track { position: relative; flex: 1; min-height: 48px; background: linear-gradient(90deg, #e8f4fb, #fff, #eef8ef); border: 2px solid rgba(20,144,200,0.4); border-radius: 10px; overflow: hidden; }
-        .ref1 { position: absolute; top: 0; bottom: 0; left: 50%; width: ${(1 / (AIM_SPAN_PB * 2)) * 100}%; background: rgba(20,144,200,0.1); border-left: 1px dashed rgba(20,144,200,0.55); border-right: 1px dashed rgba(20,144,200,0.55); }
+        .hint { margin-top: 2px; font-size: 10px; color: #6b8799; display: flex; justify-content: space-between; font-family: monospace; }
+        .track { position: relative; flex: 1; min-height: 48px; background: linear-gradient(90deg, #e8f4fb, #fff, #eef8ef); border-top: 1px solid rgba(20,144,200,0.4); overflow: hidden; }
+        .ref1 { position: absolute; top: 0; bottom: 0; left: 50%; width: ${(1 / (AIM_SPAN_GRIDS * 2)) * 100}%; background: rgba(20,144,200,0.1); border-left: 1px dashed rgba(20,144,200,0.55); border-right: 1px dashed rgba(20,144,200,0.55); }
         .center { position: absolute; inset: 0 auto 0 50%; width: 2px; transform: translateX(-50%); background: #1490c8; z-index: 1; }
         .needle { position: absolute; top: 0; bottom: 0; width: 3px; background: #1490c8; box-shadow: 0 0 8px rgba(20,144,200,0.55); z-index: 2; }
-        .needle-lbl { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,0.95); color: #0d74a8; font-family: monospace; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
-        .hint { margin-top: 5px; font-size: 10px; color: #6b8799; display: flex; justify-content: space-between; font-family: monospace; flex-shrink: 0; }
-        .tick { position: absolute; top: 0; width: 1px; background: rgba(0,0,0,0.12); }
+        .needle-lbl { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,0.95); color: #0d74a8; font-family: monospace; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+        .tick { position: absolute; top: 0; width: 1px; background: rgba(0,0,0,0.14); height: 50%; }
         .tick.major { background: rgba(0,0,0,0.3); height: 100%; }
-        .tick.minor { height: 50%; }
         .tick span { position: absolute; top: 2px; left: 2px; font-family: monospace; font-size: 9px; font-weight: 700; color: #1a3348; white-space: nowrap; }
       </style>
     `;
 
     pipWin.document.body.innerHTML = `
       <div class="top">
-        <span class="title">Aim PB · ยืดหน้าต่างให้ช่อง 1 PB เท่าเกม</span>
-        <span class="meta" id="aim-meta">← 1.45 PB</span>
+        <div class="row">
+          <span class="title">Aim · ยืดให้ 1 ขีด = 1 ช่องกรีน</span>
+          <span class="meta" id="aim-meta">← 6 ช่อง</span>
+        </div>
+        <div class="hint">
+          <span>−${AIM_SPAN_GRIDS} ช่อง</span>
+          <span id="aim-hint">ทาบ PIN ที่หลุม · เข็ม = จุดวางตี</span>
+          <span>+${AIM_SPAN_GRIDS} ช่อง</span>
+        </div>
       </div>
       <div class="track" id="aim-track">
-        <div class="ref1" title="ช่องอ้างอิง 1 PB"></div>
+        <div class="ref1" title="ช่องอ้างอิง 1 ช่องกรีน"></div>
         <div class="center"></div>
         <div id="aim-ticks"></div>
         <div class="needle" id="aim-needle" style="left:50%">
           <div class="needle-lbl" id="aim-needle-lbl">PIN</div>
         </div>
-      </div>
-      <div class="hint">
-        <span>−${AIM_SPAN_PB} PB</span>
-        <span id="aim-hint">ทาบ PIN ที่หลุม · เข็ม = จุดวางตี</span>
-        <span>+${AIM_SPAN_PB} PB</span>
       </div>
     `;
 
@@ -359,10 +366,14 @@ export function syncPipAimPb(
     if (el) el.textContent = text;
   };
 
-  const needlePct = Math.max(2, Math.min(98, 50 + (data.totalAimPb / AIM_SPAN_PB) * 50));
-  setText("aim-meta", `${data.aimArrow} ${data.absAimPb.toFixed(2)} PB · ${data.absAimGrids.toFixed(2)} ช่อง`);
-  setText("aim-needle-lbl", `${data.aimArrow} ${data.absAimPb.toFixed(2)}`);
-  setText("aim-hint", `${data.aimDirText} · ยืดหน้าต่างให้แถบประ (1 PB) เท่าเกม`);
+  const signedGrids = data.totalAimPb * 2.5;
+  const gridsLabel = Math.round(data.absAimGrids * 10) / 10;
+  const pbLabel = Math.round(data.absAimPb * 10) / 10;
+  const needlePct = Math.max(2, Math.min(98, 50 + (signedGrids / AIM_SPAN_GRIDS) * 50));
+
+  setText("aim-meta", `${data.aimArrow} ${gridsLabel} ช่อง · ${pbLabel} PB`);
+  setText("aim-needle-lbl", `${data.aimArrow} ${gridsLabel}`);
+  setText("aim-hint", `${data.aimDirText} · ยืดให้ 1 ขีด = 1 ช่องกรีน`);
 
   const needle = d.getElementById("aim-needle");
   if (needle) needle.style.left = `${needlePct}%`;
@@ -370,12 +381,11 @@ export function syncPipAimPb(
   const ticks = d.getElementById("aim-ticks");
   if (!ticks) return;
   let html = "";
-  for (let pb = -AIM_SPAN_PB; pb <= AIM_SPAN_PB; pb += 0.5) {
-    const rounded = Math.round(pb * 10) / 10;
-    const left = ((rounded + AIM_SPAN_PB) / (AIM_SPAN_PB * 2)) * 100;
-    const major = Number.isInteger(rounded);
-    const label = rounded === 0 ? "PIN" : rounded > 0 ? `+${rounded}` : `${rounded}`;
-    html += `<div class="tick ${major ? "major" : "minor"}" style="left:${left}%">${major ? `<span>${label}</span>` : ""}</div>`;
+  for (let g = -AIM_SPAN_GRIDS; g <= AIM_SPAN_GRIDS; g += 1) {
+    const left = ((g + AIM_SPAN_GRIDS) / (AIM_SPAN_GRIDS * 2)) * 100;
+    const major = g % 2 === 0;
+    const label = g === 0 ? "PIN" : g > 0 ? `+${g}` : `${g}`;
+    html += `<div class="tick ${major ? "major" : ""}" style="left:${left}%">${major ? `<span>${label}</span>` : ""}</div>`;
   }
   ticks.innerHTML = html;
 }

@@ -300,12 +300,12 @@ export function PangyaCalculator() {
         aimArrow: result.aimArrow,
         aimDirText: result.aimDirText,
       });
-      showToast("เปิดไม้บรรทัด PB แล้ว — ยืดหน้าต่างให้ช่อง 1 PB เท่าเกม แล้วทาบที่หลุม");
+      showToast("เปิดไม้บรรทัดช่องกรีนแล้ว — ยืดให้ 1 ขีด = 1 ช่อง แล้วทาบ PIN ที่หลุม");
       return;
     }
     if (usedFallback) {
       setAimPbOpen(true);
-      showToast("เบราว์เซอร์ไม่รองรับ PiP — เปิดไม้บรรทัด PB ในหน้านี้แทน");
+      showToast("เบราว์เซอร์ไม่รองรับ PiP — เปิดไม้บรรทัดในหน้านี้แทน");
     }
   }
 
@@ -461,18 +461,18 @@ export function PangyaCalculator() {
               type="button"
               onClick={() => {
                 setAimPbOpen(true);
-                showToast("เปิดไม้บรรทัด PB — ยืดความกว้างให้ช่อง 1 PB เท่าเกม แล้วทาบเส้นกลางที่หลุม");
+                showToast("เปิดไม้บรรทัดช่องกรีน — ยืดให้ 1 ขีด = 1 ช่อง แล้วทาบ PIN ที่หลุม");
               }}
               className="py-btn-sky flex items-center gap-1.5 px-3 py-2 text-xs transition active:scale-95"
             >
-              ไม้บรรทัด PB
+              ไม้บรรทัดช่องกรีน
             </button>
             <button
               type="button"
               onClick={handleOpenAimPbPip}
               className="py-chip flex items-center gap-1.5 px-3 py-2 text-xs transition active:scale-95"
             >
-              PB ลอยเหนือเกม
+              ช่องกรีนลอยเหนือเกม
             </button>
             <button
               type="button"
@@ -1108,8 +1108,8 @@ export function PangyaCalculator() {
                 <em>ระยะจริง (y)</em>
               </li>
               <li>
-                <strong className="text-py-ink">ไม้บรรทัด PB:</strong> ยืดให้ช่องอ้างอิง 1 PB เท่าความกว้าง 0%–10%
-                ของเกจในเกม (หรือ 2.5 ช่องกรีน) ทาบเส้น PIN ที่หลุม แล้ววางตีตรงเข็ม
+                <strong className="text-py-ink">ไม้บรรทัดช่องกรีน:</strong> ยืดให้{" "}
+                <em>1 ขีด = 1 ช่องกรีน</em> ทาบเส้น PIN ที่หลุม แล้ววางตีตรงเข็ม (เลขกลม 1, 2, 3…)
               </li>
             </ul>
           </div>

@@ -101,37 +101,39 @@ export function DistanceRuler({
   return (
     <div
       ref={rootRef}
-      className="fixed bottom-24 left-1/2 z-[55] w-[min(920px,96vw)] -translate-x-1/2 select-none"
+      className="fixed bottom-6 left-1/2 z-[55] w-[min(920px,96vw)] -translate-x-1/2 select-none"
       style={{ opacity: opacity / 100 }}
     >
-      <div className="overflow-hidden rounded-2xl border-2 border-py-cyan/40 bg-white/95 shadow-[0_16px_40px_rgba(26,80,120,0.18)] backdrop-blur-md">
+      <div className="overflow-hidden rounded-t-2xl border-2 border-b-0 border-py-cyan/40 bg-white/95 shadow-[0_16px_40px_rgba(26,80,120,0.18)] backdrop-blur-md">
         <div
           ref={dragRef}
-          className="flex cursor-move items-center justify-between gap-2 border-b border-py-cyan/25 bg-gradient-to-r from-[#eef7fb] to-white px-3 py-2"
+          className="cursor-move space-y-1.5 border-b border-py-cyan/25 bg-gradient-to-r from-[#eef7fb] to-white px-3 py-2"
         >
-          <div className="min-w-0">
-            <p className="truncate text-xs font-bold text-py-cyan">
-              ไม้บรรทัดวัดระยะ (Caliper) • {clubName} = {clubDist}y
-            </p>
-            <p className="truncate text-[10px] py-muted">
-              ลากย้ายได้ · ปรับความกว้างให้ตรงเกจในเกม · เข็มแดง = ระยะที่คำนวณได้
-            </p>
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold text-py-cyan">
+                ไม้บรรทัดวัดระยะ (Caliper) • {clubName} = {clubDist}y
+              </p>
+              <p className="truncate text-[10px] py-muted">
+                ทาบให้ 0–{clubDist}y ตรงเกจ 0–100% · เข็มแดง = ระยะที่คำนวณได้
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span className="font-mono text-sm font-extrabold text-py-mint">
+                {effectiveYards.toFixed(1)}y · {powerPct.toFixed(1)}%
+              </span>
+              <button type="button" onClick={onOpenPip} className="py-btn-sky px-2.5 py-1 text-[10px]">
+                ลอยเหนือเกม (PiP)
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-py-danger text-xs font-bold text-white"
+              >
+                ✕
+              </button>
+            </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button type="button" onClick={onOpenPip} className="py-btn-sky px-2.5 py-1 text-[10px]">
-              ลอยเหนือเกม (PiP)
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-py-danger text-xs font-bold text-white"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-
-        <div className="space-y-2 p-3">
           <div className="flex flex-wrap items-center gap-3 text-[11px]">
             <label className="flex items-center gap-2 py-muted">
               ความกว้าง
@@ -157,43 +159,38 @@ export function DistanceRuler({
               />
               <span className="font-mono text-py-cyan">{opacity}%</span>
             </label>
-            <span className="ml-auto font-mono text-sm font-extrabold text-py-mint">
-              {effectiveYards.toFixed(1)}y · {powerPct.toFixed(1)}%
+            <span className="ml-auto font-mono text-[10px] py-muted">
+              0y · {clubDist}y
             </span>
           </div>
+        </div>
 
-          <div className="mx-auto transition-all duration-150" style={{ width: `${scale}%` }}>
-            <div className="relative h-14 overflow-hidden rounded-xl border-2 border-py-cyan/30 bg-[#eef6fa]">
-              <div className="pangya-bar-gradient absolute inset-y-0 left-0 opacity-85" style={{ width: `${needlePct}%` }} />
+        <div className="mx-auto transition-all duration-150" style={{ width: `${scale}%` }}>
+          <div className="relative h-14 overflow-hidden border-t border-py-cyan/30 bg-[#eef6fa]">
+            <div className="pangya-bar-gradient absolute inset-y-0 left-0 opacity-85" style={{ width: `${needlePct}%` }} />
 
-              {ticks.map(({ y, major }) => {
-                const left = (y / clubDist) * 100;
-                return (
-                  <div key={y} className="absolute top-0 bottom-0" style={{ left: `${left}%` }}>
-                    <div className={`w-px ${major ? "h-full bg-black/25" : "h-1/2 bg-black/12"}`} />
-                    {major ? (
-                      <span className="absolute top-1 left-0.5 font-mono text-[9px] font-bold text-py-ink drop-shadow-[0_0_2px_#fff]">
-                        {y}
-                      </span>
-                    ) : null}
-                  </div>
-                );
-              })}
-
-              <div
-                className="absolute top-0 bottom-0 z-10 w-[3px] bg-py-danger shadow-[0_0_10px_#e04545]"
-                style={{ left: `${needlePct}%` }}
-              >
-                <div className="absolute -top-0.5 left-1/2 h-0 w-0 -translate-x-1/2 border-x-[5px] border-t-[7px] border-x-transparent border-t-py-danger" />
-                <div className="absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-white/95 px-1.5 py-0.5 font-mono text-[10px] font-bold text-py-mint-deep shadow">
-                  {effectiveYards.toFixed(1)}y
+            {ticks.map(({ y, major }) => {
+              const left = (y / clubDist) * 100;
+              return (
+                <div key={y} className="absolute top-0 bottom-0" style={{ left: `${left}%` }}>
+                  <div className={`w-px ${major ? "h-full bg-black/25" : "h-1/2 bg-black/12"}`} />
+                  {major ? (
+                    <span className="absolute top-1 left-0.5 font-mono text-[9px] font-bold text-py-ink drop-shadow-[0_0_2px_#fff]">
+                      {y}
+                    </span>
+                  ) : null}
                 </div>
+              );
+            })}
+
+            <div
+              className="absolute top-0 bottom-0 z-10 w-[3px] bg-py-danger shadow-[0_0_10px_#e04545]"
+              style={{ left: `${needlePct}%` }}
+            >
+              <div className="absolute -top-0.5 left-1/2 h-0 w-0 -translate-x-1/2 border-x-[5px] border-t-[7px] border-x-transparent border-t-py-danger" />
+              <div className="absolute top-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-white/95 px-1.5 py-0.5 font-mono text-[10px] font-bold text-py-mint-deep shadow">
+                {effectiveYards.toFixed(1)}y
               </div>
-            </div>
-            <div className="mt-1 flex justify-between font-mono text-[10px] py-muted">
-              <span>0y</span>
-              <span>ทาบให้ 0–{clubDist}y ตรงกับเกจ 0–100% ในเกม</span>
-              <span>{clubDist}y</span>
             </div>
           </div>
         </div>

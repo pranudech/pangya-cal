@@ -4,7 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { calculate } from "@/lib/calculate";
 import { cloneClubs, compassDegFromWind, PRESET_KEYS } from "@/lib/clubs";
 import { COURSES, getCourse } from "@/lib/courses";
-import { openPipCaliper, openPipHud, syncPipCaliper, syncPipWindow } from "@/lib/pip-hud";
+import {
+  openPipAimPb,
+  openPipCaliper,
+  openPipHud,
+  syncPipAimPb,
+  syncPipCaliper,
+  syncPipWindow,
+} from "@/lib/pip-hud";
 import type {
   Club,
   PresetKey,
@@ -12,6 +19,7 @@ import type {
   WindHorizontal,
   WindVertical,
 } from "@/lib/types";
+import { AimPbRuler } from "./AimPbRuler";
 import { DistanceRuler } from "./DistanceRuler";
 import { FloatingHud } from "./FloatingHud";
 import { StancePanel } from "./StancePanel";
@@ -63,11 +71,15 @@ export function PangyaCalculator() {
   const [rulerScale, setRulerScale] = useState(100);
   const [caliperScale, setCaliperScale] = useState(100);
   const [caliperOpacity, setCaliperOpacity] = useState(92);
+  const [aimPbOpen, setAimPbOpen] = useState(false);
+  const [aimPbScale, setAimPbScale] = useState(100);
+  const [aimPbOpacity, setAimPbOpacity] = useState(92);
   const [toast, setToast] = useState<string | null>(null);
   const [copyFlash, setCopyFlash] = useState(false);
 
   const pipRef = useRef<Window | null>(null);
   const caliperPipRef = useRef<Window | null>(null);
+  const aimPbPipRef = useRef<Window | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const compassRef = useRef<HTMLDivElement>(null);
 
@@ -232,6 +244,16 @@ export function PangyaCalculator() {
         effectiveYards: result.effectiveYards,
       });
     }
+    const aim = aimPbPipRef.current;
+    if (aim && !aim.closed) {
+      syncPipAimPb(aim, {
+        totalAimPb: result.totalAimPb,
+        absAimPb: result.absAimPb,
+        absAimGrids: result.absAimGrids,
+        aimArrow: result.aimArrow,
+        aimDirText: result.aimDirText,
+      });
+    }
   }, [club.name, club.dist, distance, elevation, windSpeed, windAngle90, result]);
 
   async function handleOpenCaliperPip() {
@@ -257,6 +279,33 @@ export function PangyaCalculator() {
     if (usedFallback) {
       setRulerOpen(true);
       showToast("เบราว์เซอร์ไม่รองรับ PiP — เปิดไม้บรรทัดลอยในหน้านี้แทน");
+    }
+  }
+
+  async function handleOpenAimPbPip() {
+    if (aimPbPipRef.current && !aimPbPipRef.current.closed) {
+      aimPbPipRef.current.focus();
+      return;
+    }
+    const { win, usedFallback } = await openPipAimPb();
+    if (win) {
+      aimPbPipRef.current = win;
+      win.addEventListener("pagehide", () => {
+        aimPbPipRef.current = null;
+      });
+      syncPipAimPb(win, {
+        totalAimPb: result.totalAimPb,
+        absAimPb: result.absAimPb,
+        absAimGrids: result.absAimGrids,
+        aimArrow: result.aimArrow,
+        aimDirText: result.aimDirText,
+      });
+      showToast("เปิดไม้บรรทัด PB แล้ว — ยืดหน้าต่างให้ช่อง 1 PB เท่าเกม แล้วทาบที่หลุม");
+      return;
+    }
+    if (usedFallback) {
+      setAimPbOpen(true);
+      showToast("เบราว์เซอร์ไม่รองรับ PiP — เปิดไม้บรรทัด PB ในหน้านี้แทน");
     }
   }
 
@@ -407,6 +456,23 @@ export function PangyaCalculator() {
               className="py-btn-sky flex items-center gap-1.5 px-3 py-2 text-xs transition active:scale-95"
             >
               Caliper ลอยเหนือเกม
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAimPbOpen(true);
+                showToast("เปิดไม้บรรทัด PB — ยืดความกว้างให้ช่อง 1 PB เท่าเกม แล้วทาบเส้นกลางที่หลุม");
+              }}
+              className="py-btn-sky flex items-center gap-1.5 px-3 py-2 text-xs transition active:scale-95"
+            >
+              ไม้บรรทัด PB
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenAimPbPip}
+              className="py-chip flex items-center gap-1.5 px-3 py-2 text-xs transition active:scale-95"
+            >
+              PB ลอยเหนือเกม
             </button>
             <button
               type="button"
@@ -1041,6 +1107,10 @@ export function PangyaCalculator() {
                 <strong className="text-py-ink">Caliper (ระยะจริง):</strong> เทียบตัวเลขระยะบนแถบพลังให้ตรงกับค่า{" "}
                 <em>ระยะจริง (y)</em>
               </li>
+              <li>
+                <strong className="text-py-ink">ไม้บรรทัด PB:</strong> ยืดให้ช่องอ้างอิง 1 PB เท่าความกว้าง 0%–10%
+                ของเกจในเกม (หรือ 2.5 ช่องกรีน) ทาบเส้น PIN ที่หลุม แล้ววางตีตรงเข็ม
+              </li>
             </ul>
           </div>
         </section>
@@ -1060,6 +1130,21 @@ export function PangyaCalculator() {
         rulerScale={rulerScale}
         onRulerScale={setRulerScale}
         onSync={syncFromHud}
+      />
+
+      <AimPbRuler
+        open={aimPbOpen}
+        onClose={() => setAimPbOpen(false)}
+        onOpenPip={handleOpenAimPbPip}
+        totalAimPb={result.totalAimPb}
+        absAimPb={result.absAimPb}
+        absAimGrids={result.absAimGrids}
+        aimArrow={result.aimArrow}
+        aimDirText={result.aimDirText}
+        scale={aimPbScale}
+        onScale={setAimPbScale}
+        opacity={aimPbOpacity}
+        onOpacity={setAimPbOpacity}
       />
 
       <DistanceRuler

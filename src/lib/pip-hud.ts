@@ -278,3 +278,104 @@ export function syncPipCaliper(
   }
   ticks.innerHTML = html;
 }
+
+const AIM_SPAN_PB = 3;
+
+/** Slim always-on-top PB aim ruler — resize the PiP window to match 1 PB in-game. */
+export async function openPipAimPb(): Promise<{ win: Window | null; usedFallback: boolean }> {
+  if (!("documentPictureInPicture" in window) || !window.documentPictureInPicture) {
+    return { win: null, usedFallback: true };
+  }
+
+  try {
+    const pipWin = await window.documentPictureInPicture.requestWindow({
+      width: 640,
+      height: 148,
+    });
+
+    pipWin.document.head.innerHTML = `
+      <meta charset="UTF-8">
+      <title>Pangya Aim PB</title>
+      <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+        html, body { height: 100%; }
+        body { background: linear-gradient(180deg, #fff, #eef8ef); color: #1a3348; padding: 8px 10px; user-select: none; overflow: hidden; display: flex; flex-direction: column; }
+        .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; flex-shrink: 0; }
+        .title { font-size: 11px; font-weight: 800; color: #0d74a8; }
+        .meta { font-size: 11px; font-family: monospace; font-weight: 800; color: #0d74a8; }
+        .track { position: relative; flex: 1; min-height: 48px; background: linear-gradient(90deg, #e8f4fb, #fff, #eef8ef); border: 2px solid rgba(20,144,200,0.4); border-radius: 10px; overflow: hidden; }
+        .ref1 { position: absolute; top: 0; bottom: 0; left: 50%; width: ${(1 / (AIM_SPAN_PB * 2)) * 100}%; background: rgba(20,144,200,0.1); border-left: 1px dashed rgba(20,144,200,0.55); border-right: 1px dashed rgba(20,144,200,0.55); }
+        .center { position: absolute; inset: 0 auto 0 50%; width: 2px; transform: translateX(-50%); background: #1490c8; z-index: 1; }
+        .needle { position: absolute; top: 0; bottom: 0; width: 3px; background: #1490c8; box-shadow: 0 0 8px rgba(20,144,200,0.55); z-index: 2; }
+        .needle-lbl { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,0.95); color: #0d74a8; font-family: monospace; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+        .hint { margin-top: 5px; font-size: 10px; color: #6b8799; display: flex; justify-content: space-between; font-family: monospace; flex-shrink: 0; }
+        .tick { position: absolute; top: 0; width: 1px; background: rgba(0,0,0,0.12); }
+        .tick.major { background: rgba(0,0,0,0.3); height: 100%; }
+        .tick.minor { height: 50%; }
+        .tick span { position: absolute; top: 2px; left: 2px; font-family: monospace; font-size: 9px; font-weight: 700; color: #1a3348; white-space: nowrap; }
+      </style>
+    `;
+
+    pipWin.document.body.innerHTML = `
+      <div class="top">
+        <span class="title">Aim PB · ยืดหน้าต่างให้ช่อง 1 PB เท่าเกม</span>
+        <span class="meta" id="aim-meta">← 1.45 PB</span>
+      </div>
+      <div class="track" id="aim-track">
+        <div class="ref1" title="ช่องอ้างอิง 1 PB"></div>
+        <div class="center"></div>
+        <div id="aim-ticks"></div>
+        <div class="needle" id="aim-needle" style="left:50%">
+          <div class="needle-lbl" id="aim-needle-lbl">PIN</div>
+        </div>
+      </div>
+      <div class="hint">
+        <span>−${AIM_SPAN_PB} PB</span>
+        <span id="aim-hint">ทาบ PIN ที่หลุม · เข็ม = จุดวางตี</span>
+        <span>+${AIM_SPAN_PB} PB</span>
+      </div>
+    `;
+
+    return { win: pipWin, usedFallback: false };
+  } catch {
+    return { win: null, usedFallback: true };
+  }
+}
+
+export function syncPipAimPb(
+  pipWin: Window,
+  data: {
+    totalAimPb: number;
+    absAimPb: number;
+    absAimGrids: number;
+    aimArrow: string;
+    aimDirText: string;
+  },
+) {
+  if (pipWin.closed) return;
+  const d = pipWin.document;
+  const setText = (id: string, text: string) => {
+    const el = d.getElementById(id);
+    if (el) el.textContent = text;
+  };
+
+  const needlePct = Math.max(2, Math.min(98, 50 + (data.totalAimPb / AIM_SPAN_PB) * 50));
+  setText("aim-meta", `${data.aimArrow} ${data.absAimPb.toFixed(2)} PB · ${data.absAimGrids.toFixed(2)} ช่อง`);
+  setText("aim-needle-lbl", `${data.aimArrow} ${data.absAimPb.toFixed(2)}`);
+  setText("aim-hint", `${data.aimDirText} · ยืดหน้าต่างให้แถบประ (1 PB) เท่าเกม`);
+
+  const needle = d.getElementById("aim-needle");
+  if (needle) needle.style.left = `${needlePct}%`;
+
+  const ticks = d.getElementById("aim-ticks");
+  if (!ticks) return;
+  let html = "";
+  for (let pb = -AIM_SPAN_PB; pb <= AIM_SPAN_PB; pb += 0.5) {
+    const rounded = Math.round(pb * 10) / 10;
+    const left = ((rounded + AIM_SPAN_PB) / (AIM_SPAN_PB * 2)) * 100;
+    const major = Number.isInteger(rounded);
+    const label = rounded === 0 ? "PIN" : rounded > 0 ? `+${rounded}` : `${rounded}`;
+    html += `<div class="tick ${major ? "major" : "minor"}" style="left:${left}%">${major ? `<span>${label}</span>` : ""}</div>`;
+  }
+  ticks.innerHTML = html;
+}

@@ -33,16 +33,15 @@ export function WindArrow3D({ size = 1 }: ArrowProps) {
       </defs>
 
       <g filter={`url(#${uid}-soft)`}>
+        {/* Single-line paths: multiline d attrs hydrate differently on Windows (CRLF vs LF). */}
         <path
           fill={`url(#${uid}-side)`}
-          d="M 10 -8 L 18 -2 L 18 22 L 10 28 L 10 -8 Z
-             M 10 -28 L 0 -42 L 10 -8 Z"
+          d="M 10 -8 L 18 -2 L 18 22 L 10 28 L 10 -8 Z M 10 -28 L 0 -42 L 10 -8 Z"
           opacity="0.95"
         />
         <path
           fill="#0a2f55"
-          d="M -10 -8 L -18 -2 L -18 22 L -10 28 L -10 -8 Z
-             M -10 -28 L 0 -42 L -10 -8 Z"
+          d="M -10 -8 L -18 -2 L -18 22 L -10 28 L -10 -8 Z M -10 -28 L 0 -42 L -10 -8 Z"
           opacity="0.9"
         />
         <path
@@ -50,16 +49,7 @@ export function WindArrow3D({ size = 1 }: ArrowProps) {
           stroke="#d7f4ff"
           strokeWidth="1.1"
           strokeLinejoin="round"
-          d="
-            M 0 -48
-            L 22 -14
-            L 11 -14
-            L 11 30
-            L -11 30
-            L -11 -14
-            L -22 -14
-            Z
-          "
+          d="M 0 -48 L 22 -14 L 11 -14 L 11 30 L -11 30 L -11 -14 L -22 -14 Z"
         />
         <path fill="#ffffff" opacity="0.28" d="M 0 -44 L 8 -22 L 0 -18 L -8 -22 Z" />
         <path fill="#ffffff" opacity="0.18" d="M -5 -10 L 5 -10 L 5 26 L -5 26 Z" />

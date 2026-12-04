@@ -1,45 +1,97 @@
 import type { CalcInput, CalcResult, ShotType } from "./types";
 
 /**
- * Pangya calc — community HWI method (Abacus / pangyacalc / Thai guides):
- *   VWI (yards)  = cos(θ) × wind × HWI_pin
- *   Aim (PB)     = sin(θ) × wind × HWI_final
- *   HWI_final    = HWI_init − elev×k   (k=0.01 dunk/toma, 0.015 BS)
- *   Ball slope   = breaks × slopeMod × HWI_final
- *   Terrain      = +4y per 5% under 100
- * Angle 0° = ตาม/ทวน, 90° = ขวาง (Thai convention).
+ * Pangya calc — each shot type has its own power profile (no shared dunk↔toma fudge).
+ *
+ * Power:
+ *   windY = cos(θ) × wind × HWI_pin(shot)
+ *   elevY = elev × downhillPerM|uphillFactor
+ *   effective = pin ± elevY ± windY + terrain + shotAdj + powerBias(shot)
+ *
+ * Aim:
+ *   HWI_final = HWI(effective)×shotHwiMult − elev×k
+ *   aimPB = sin(θ) × wind × HWI_final + slope/curve
+ *
+ * Angle 0° = ตาม/ทวน, 90° = ขวาง.
  */
 
 function clamp(n: number, lo: number, hi: number) {
   return Math.max(lo, Math.min(hi, n));
 }
 
-function shotMods(shotType: ShotType, spin: number) {
+type ShotProfile = {
+  shotAdjYards: number;
+  shotLabel: string;
+  /** Multiplier on club HWI for wind yards + aim. */
+  shotHwiMult: number;
+  elevHwiK: number;
+  /** Yards per meter when elevation < 0. */
+  downhillPerM: number;
+};
+
+/** Independent profiles — tuning one shot must not change another. */
+function shotProfile(shotType: ShotType, spin: number): ShotProfile {
   if (shotType === "bs") {
-    // Abacus ~+17y club mod for 1W BS; spin 9 baseline
     return {
       shotAdjYards: 17 + (spin - 9) * 0.35,
       shotLabel: "Backspin",
       shotHwiMult: 1.04,
       elevHwiK: 0.015,
+      downhillPerM: 0.67,
     };
   }
   if (shotType === "toma") {
-    return { shotAdjYards: -1.5, shotLabel: "Tomahawk", shotHwiMult: 1.18, elevHwiK: 0.01 };
+    return {
+      shotAdjYards: 0,
+      shotLabel: "Tomahawk",
+      shotHwiMult: 1.18,
+      elevHwiK: 0.01,
+      // Toma: Otaku downhill 0.67; low bias default (+3) — carries farther than dunk.
+      downhillPerM: 0.67,
+    };
   }
   if (shotType === "cobra") {
-    return { shotAdjYards: -4.0, shotLabel: "Cobra", shotHwiMult: 0.62, elevHwiK: 0.01 };
+    return {
+      shotAdjYards: 0,
+      shotLabel: "Cobra",
+      shotHwiMult: 0.62,
+      elevHwiK: 0.01,
+      downhillPerM: 0.5,
+    };
   }
   if (shotType === "spike") {
-    return { shotAdjYards: 1.5, shotLabel: "Spike", shotHwiMult: 0.85, elevHwiK: 0.01 };
+    return {
+      shotAdjYards: 0,
+      shotLabel: "Spike",
+      shotHwiMult: 0.85,
+      elevHwiK: 0.01,
+      downhillPerM: 0.55,
+    };
   }
-  return { shotAdjYards: 0, shotLabel: "Normal", shotHwiMult: 1.0, elevHwiK: 0.01 };
+  // Dunk: soft downhill 0.4; hard bias default (+17) — less carry than toma.
+  return {
+    shotAdjYards: 0,
+    shotLabel: "Normal",
+    shotHwiMult: 1.0,
+    elevHwiK: 0.01,
+    downhillPerM: 0.4,
+  };
 }
 
-/** Approximate table HWI at a pin distance from club's max-drive HWI. */
 function hwiAtYards(clubHwi: number, clubDist: number, yards: number, mult: number) {
   const ratio = clamp(yards / Math.max(1, clubDist), 0.35, 1.15);
   return clubHwi * mult * ratio;
+}
+
+function elevYards(
+  elevation: number,
+  elevFactor: number,
+  elevMult: number,
+  downhillPerM: number,
+) {
+  if (elevation === 0) return 0;
+  const perMeter = elevation < 0 ? downhillPerM : elevFactor;
+  return elevation * perMeter * elevMult;
 }
 
 export function calculate(input: CalcInput): CalcResult {
@@ -59,6 +111,7 @@ export function calculate(input: CalcInput): CalcResult {
     hwiMult,
     elevMult,
     slopeMult,
+    powerBiasYards = 0,
   } = input;
 
   const dist = Math.max(0, distance);
@@ -71,47 +124,39 @@ export function calculate(input: CalcInput): CalcResult {
   const cosA = Math.cos(rad);
   const sinA = Math.sin(rad);
 
-  const { shotAdjYards, shotLabel, shotHwiMult, elevHwiK } = shotMods(shotType, spinVal);
-  const hwiScale = hwiMult * shotHwiMult;
+  const { shotAdjYards, shotLabel, shotHwiMult, elevHwiK, downhillPerM } = shotProfile(
+    shotType,
+    spinVal,
+  );
 
-  // --- Power / caliper yards ---
-  // HWI at pin (ignore elev) for vertical wind force — pangyacalc step 1
-  const pinHwi = hwiAtYards(club.hwi, club.dist, dist, hwiScale);
+  // Wind yards use this shot's HWI mult (dunk≠toma).
+  const pinHwi = hwiAtYards(club.hwi, club.dist, dist, hwiMult * shotHwiMult);
   const windYBase = wind * cosA * pinHwi;
-  // ตามลม (tail/N) ลดแรง, ทวนลม (head/S) เพิ่มแรง
   const windAdjYards = windVertical === "tail" ? -windYBase : windYBase;
 
-  const elevAdjYards = elevation * club.elevFactor * elevMult;
-  // ทุก 5% ที่หายไป +4y (Thai / Abacus)
+  const elevAdjYards = elevYards(elevation, club.elevFactor, elevMult, downhillPerM);
   const terrainAdjYards = ((100 - terrain) / 5) * 4;
 
   const effectiveYards = Math.max(
     0,
-    dist + elevAdjYards + windAdjYards + terrainAdjYards + shotAdjYards,
+    dist + elevAdjYards + windAdjYards + terrainAdjYards + shotAdjYards + powerBiasYards,
   );
   const powerPct = (effectiveYards / club.dist) * 100;
   const clampedBarPct = clamp(powerPct, 0, 100);
 
-  // --- Aim HWI ---
-  // HWI init from adjusted pin (dist + terrain ± elev ± wind ± shot)
-  const hwiInit = hwiAtYards(club.hwi, club.dist, effectiveYards, hwiScale);
-  // หลุมสูง → HWI น้อยลง, หลุมต่ำ → HWI มากขึ้น
+  const hwiInit = hwiAtYards(club.hwi, club.dist, effectiveYards, hwiMult * shotHwiMult);
   const effectiveHwi = Math.max(0.05, hwiInit - elevation * elevHwiK);
 
   const windSideForce = wind * sinA * effectiveHwi;
-  // ลมขวา → เล็งซ้าย (−PB)
   const windAimPb = windHorizontal === "right" ? -windSideForce : windSideForce;
 
-  // Ball slope: breaks × slopeMod × HWI — ลูกไหลซ้าย (−) → เล็งขวา (+)
   const slopeAimPb = -slope * slopeMult * effectiveHwi;
   const curveAimPb = -curve * 0.08;
 
   const totalAimPb = windAimPb + slopeAimPb + curveAimPb;
   const absAimPb = Math.abs(totalAimPb);
-  const absAimGrids = absAimPb * 2.5; // 1 PB ≈ 2.5 ช่องกรีน (1 ช่อง = 0.4 PB)
-  // Matches in-game "ห่างพินด้านข้าง": 1 ช่องกรีน ≈ 1y
+  const absAimGrids = absAimPb * 2.5;
   const absAimYards = absAimGrids;
-  // Same relation as game aim °: sideYards = pinDist * tan(°); ° = atan(y / pinDist)
   const aimAngleDeg =
     dist > 0 ? (Math.atan(absAimYards / dist) * 180) / Math.PI : 0;
 

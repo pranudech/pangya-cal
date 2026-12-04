@@ -5,6 +5,22 @@ import { calculate } from "@/lib/calculate";
 import { cloneClubs, compassDegFromWind, PRESET_KEYS } from "@/lib/clubs";
 import { COURSES, getCourse } from "@/lib/courses";
 import {
+  clampCaliperBarPx,
+  clampPowerBias,
+  clampPxPerGrid,
+  loadCaliperBarPx,
+  loadCaliperOpacity,
+  loadGuideOpacity,
+  loadPowerBias,
+  loadPxPerGrid,
+  saveCaliperBarPx,
+  saveCaliperOpacity,
+  saveGuideOpacity,
+  savePowerBias,
+  savePxPerGrid,
+} from "@/lib/guide-cal";
+import {
+  closePipWindow,
   openPipAimPb,
   openPipCaliper,
   openPipHud,
@@ -70,16 +86,55 @@ export function PangyaCalculator() {
   const [hwiMult, setHwiMult] = useState(1);
   const [elevMult, setElevMult] = useState(1);
   const [slopeMult, setSlopeMult] = useState(0.25);
+  const [powerBiasYards, setPowerBiasState] = useState(17);
   const [advOpen, setAdvOpen] = useState(false);
   const [hudOpen, setHudOpen] = useState(false);
   const [hudFallback, setHudFallback] = useState(false);
   const [rulerOpen, setRulerOpen] = useState(false);
   const [rulerScale, setRulerScale] = useState(100);
-  const [caliperScale, setCaliperScale] = useState(100);
-  const [caliperOpacity, setCaliperOpacity] = useState(92);
+  const [caliperBarPx, setCaliperBarPxState] = useState(560);
+  const [caliperOpacity, setCaliperOpacityState] = useState(92);
   const [aimPbOpen, setAimPbOpen] = useState(false);
-  const [aimPbScale, setAimPbScale] = useState(100);
-  const [aimPbOpacity, setAimPbOpacity] = useState(92);
+  const [pxPerGrid, setPxPerGridState] = useState(36);
+  const [aimPbOpacity, setAimPbOpacityState] = useState(78);
+
+  useEffect(() => {
+    setPxPerGridState(loadPxPerGrid());
+    setAimPbOpacityState(loadGuideOpacity());
+    setCaliperBarPxState(loadCaliperBarPx());
+    setCaliperOpacityState(loadCaliperOpacity());
+    setPowerBiasState(loadPowerBias(shotType));
+  }, [shotType]);
+
+  function setPowerBiasYards(next: number) {
+    const n = clampPowerBias(next);
+    setPowerBiasState(n);
+    savePowerBias(shotType, n);
+  }
+
+  function setPxPerGrid(next: number) {
+    const px = clampPxPerGrid(next);
+    setPxPerGridState(px);
+    savePxPerGrid(px);
+  }
+
+  function setAimPbOpacity(next: number) {
+    const n = Math.max(35, Math.min(100, Math.round(next)));
+    setAimPbOpacityState(n);
+    saveGuideOpacity(n);
+  }
+
+  function setCaliperBarPx(next: number) {
+    const px = clampCaliperBarPx(next);
+    setCaliperBarPxState(px);
+    saveCaliperBarPx(px);
+  }
+
+  function setCaliperOpacity(next: number) {
+    const n = Math.max(45, Math.min(100, Math.round(next)));
+    setCaliperOpacityState(n);
+    saveCaliperOpacity(n);
+  }
   const [toast, setToast] = useState<string | null>(null);
   const [copyFlash, setCopyFlash] = useState(false);
 
@@ -122,6 +177,7 @@ export function PangyaCalculator() {
         hwiMult,
         elevMult,
         slopeMult,
+        powerBiasYards,
       }),
     [
       club,
@@ -139,10 +195,12 @@ export function PangyaCalculator() {
       hwiMult,
       elevMult,
       slopeMult,
+      powerBiasYards,
     ],
   );
 
   const compassDeg = compassDegFromWind(windAngle90, windVertical, windHorizontal);
+  const windLabel = `${windVertical === "tail" ? "ตามลม" : "ทวนลม"}เฉียง${windHorizontal === "left" ? "ซ้าย" : "ขวา"} (${windAngle90}°)`;
   const targetSvgX = Math.max(24, Math.min(336, 180 + result.totalAimPb * 60));
 
   function showToast(message: string) {
@@ -166,6 +224,7 @@ export function PangyaCalculator() {
 
   function changeShot(type: ShotType) {
     setShotType(type);
+    setPowerBiasState(loadPowerBias(type));
     if (type === "bs") setSpin(9);
     else if (type === "toma" || type === "cobra" || type === "spike") setSpin(30);
   }
@@ -196,11 +255,28 @@ export function PangyaCalculator() {
     }
   }
 
+  /** Chrome Document PiP = 1 window only — close siblings before opening. */
+  function releasePipSlot(keep?: "hud" | "caliper" | "aim") {
+    if (keep !== "hud") {
+      closePipWindow(pipRef.current);
+      pipRef.current = null;
+    }
+    if (keep !== "caliper") {
+      closePipWindow(caliperPipRef.current);
+      caliperPipRef.current = null;
+    }
+    if (keep !== "aim") {
+      closePipWindow(aimPbPipRef.current);
+      aimPbPipRef.current = null;
+    }
+  }
+
   async function handleOpenPip() {
     if (pipRef.current && !pipRef.current.closed) {
       pipRef.current.focus();
       return;
     }
+    releasePipSlot("hud");
     const { win, usedFallback } = await openPipHud(syncFromHud);
     if (win) {
       pipRef.current = win;
@@ -218,7 +294,7 @@ export function PangyaCalculator() {
   }
 
   async function copySummary() {
-    const summary = `[Pangya Calc] ${club.name} • ${result.shotLabel} | Power: ${result.powerPct.toFixed(1)}% (${result.effectiveYards.toFixed(1)}y) | เล็ง: ${result.aimAngleDeg.toFixed(2)}° ${aimSideThai(result.aimArrow)} | ห่างพินด้านข้าง ${result.absAimYards.toFixed(1)}y (${result.absAimPb.toFixed(2)} PB)`;
+    const summary = `[Pangya Calc] ${club.name} • ${result.shotLabel} | ระยะตี: ${result.effectiveYards.toFixed(1)}y (${result.powerPct.toFixed(1)}%) | เล็ง: ${result.aimAngleDeg.toFixed(2)}° ${aimSideThai(result.aimArrow)} | ห่างพินด้านข้าง ${result.absAimYards.toFixed(1)}y (${result.absAimPb.toFixed(2)} PB)`;
     try {
       await navigator.clipboard.writeText(summary);
       setCopyFlash(true);
@@ -248,6 +324,7 @@ export function PangyaCalculator() {
         clubDist: club.dist,
         powerPct: result.powerPct,
         effectiveYards: result.effectiveYards,
+        barPx: caliperBarPx,
       });
     }
     const aim = aimPbPipRef.current;
@@ -260,16 +337,37 @@ export function PangyaCalculator() {
         aimAngleDeg: result.aimAngleDeg,
         aimArrow: result.aimArrow,
         aimDirText: result.aimDirText,
+        windSpeed,
+        windAngle90,
+        compassDeg,
+        windLabel,
+        pxPerGrid,
       });
     }
-  }, [club.name, club.dist, distance, elevation, windSpeed, windAngle90, result]);
+  }, [
+    club.name,
+    club.dist,
+    distance,
+    elevation,
+    windSpeed,
+    windAngle90,
+    compassDeg,
+    windLabel,
+    pxPerGrid,
+    caliperBarPx,
+    result,
+  ]);
 
   async function handleOpenCaliperPip() {
     if (caliperPipRef.current && !caliperPipRef.current.closed) {
       caliperPipRef.current.focus();
       return;
     }
-    const { win, usedFallback } = await openPipCaliper();
+    releasePipSlot("caliper");
+    const { win, usedFallback } = await openPipCaliper({
+      barPx: caliperBarPx,
+      onBarPxChange: setCaliperBarPx,
+    });
     if (win) {
       caliperPipRef.current = win;
       win.addEventListener("pagehide", () => {
@@ -280,8 +378,9 @@ export function PangyaCalculator() {
         clubDist: club.dist,
         powerPct: result.powerPct,
         effectiveYards: result.effectiveYards,
+        barPx: caliperBarPx,
       });
-      showToast("เปิดไม้บรรทัดวัดระยะแบบลอยเหนือหน้าต่างอื่นแล้ว (Chrome PiP)");
+      showToast(`Caliper ลอยแล้ว · ล็อกแถบ ${caliperBarPx}px (กด −/+ ปรับครั้งเดียว จำค่าไว้)`);
       return;
     }
     if (usedFallback) {
@@ -295,7 +394,11 @@ export function PangyaCalculator() {
       aimPbPipRef.current.focus();
       return;
     }
-    const { win, usedFallback } = await openPipAimPb();
+    releasePipSlot("aim");
+    const { win, usedFallback } = await openPipAimPb({
+      pxPerGrid,
+      onPxChange: setPxPerGrid,
+    });
     if (win) {
       aimPbPipRef.current = win;
       win.addEventListener("pagehide", () => {
@@ -309,13 +412,18 @@ export function PangyaCalculator() {
         aimAngleDeg: result.aimAngleDeg,
         aimArrow: result.aimArrow,
         aimDirText: result.aimDirText,
+        windSpeed,
+        windAngle90,
+        compassDeg,
+        windLabel,
+        pxPerGrid,
       });
-      showToast("เปิดไม้บรรทัดแล้ว — ทาบจนเกมขึ้นห่างพินด้านข้างตรงค่าที่คำนวณ");
+      showToast(`ไกด์ลอยแล้ว · ล็อก 1 ช่อง = ${pxPerGrid}px (กด −/+ ปรับครั้งเดียว จำค่าไว้)`);
       return;
     }
     if (usedFallback) {
       setAimPbOpen(true);
-      showToast("เบราว์เซอร์ไม่รองรับ PiP — เปิดไม้บรรทัดในหน้านี้แทน");
+      showToast("ใช้ Chrome/Edge สำหรับลอยเหนือเกม — เปิดไกด์ในหน้านี้แทน");
     }
   }
 
@@ -395,8 +503,6 @@ export function PangyaCalculator() {
         ? { text: "ตีลงเนิน (-)", cls: "py-badge-mint" }
         : { text: "ระดับเดียวกับพื้น", cls: "py-badge" };
 
-  const windLabel = `${windVertical === "tail" ? "ตามลม" : "ทวนลม"}เฉียง${windHorizontal === "left" ? "ซ้าย" : "ขวา"} (${windAngle90}°)`;
-
   return (
     <div className="min-h-screen pb-14 font-sans text-py-ink antialiased selection:bg-py-cyan selection:text-white">
       {toast && (
@@ -454,7 +560,7 @@ export function PangyaCalculator() {
               type="button"
               onClick={() => {
                 setRulerOpen(true);
-                showToast("เปิดไม้บรรทัดวัดระยะแล้ว — ปรับความกว้างให้ตรงเกจในเกม");
+                showToast(`เปิด Caliper — ล็อกแถบ ${caliperBarPx}px (จำในเครื่องแล้ว)`);
               }}
               className="py-btn-gold flex items-center gap-1.5 px-3.5 py-2 text-xs transition active:scale-95"
             >
@@ -471,18 +577,18 @@ export function PangyaCalculator() {
               type="button"
               onClick={() => {
                 setAimPbOpen(true);
-                showToast("เปิดไม้บรรทัดช่องกรีน — ยืดให้ 1 ขีด = 1 ช่อง แล้วทาบ PIN ที่หลุม");
+                showToast(`เปิดไกด์ — ขนาดล็อก 1 ช่อง = ${pxPerGrid}px (จำในเครื่องแล้ว)`);
               }}
               className="py-btn-sky flex items-center gap-1.5 px-3 py-2 text-xs transition active:scale-95"
             >
-              ไม้บรรทัดช่องกรีน
+              ไกด์ลายช่อง+ลม
             </button>
             <button
               type="button"
               onClick={handleOpenAimPbPip}
               className="py-chip flex items-center gap-1.5 px-3 py-2 text-xs transition active:scale-95"
             >
-              ช่องกรีนลอยเหนือเกม
+              ไกด์ลอยเหนือเกม
             </button>
             <button
               type="button"
@@ -942,10 +1048,40 @@ export function PangyaCalculator() {
               </span>
             </div>
 
+            <div className="py-card mb-3 flex flex-wrap items-center gap-2 p-2.5 text-[11px]">
+              <span className="font-semibold text-py-ink">
+                ชดเชยแรง · {result.shotLabel} เท่านั้น (y)
+              </span>
+              <button
+                type="button"
+                className="py-chip px-2 py-0.5 font-mono"
+                onClick={() => setPowerBiasYards(powerBiasYards - 1)}
+              >
+                −
+              </button>
+              <input
+                type="number"
+                step={0.5}
+                value={powerBiasYards}
+                onChange={(e) => setPowerBiasYards(Number(e.target.value) || 0)}
+                className="w-14 rounded border border-py-cyan/30 bg-white px-1.5 py-0.5 text-center font-mono text-py-mint-deep"
+              />
+              <button
+                type="button"
+                className="py-chip px-2 py-0.5 font-mono"
+                onClick={() => setPowerBiasYards(powerBiasYards + 1)}
+              >
+                +
+              </button>
+              <span className="py-muted">
+                ดังก์/โทมา คนละค่า · สั้น→เพิ่ม ยาว→ลด · จำแยกท่า
+              </span>
+            </div>
+
             <div className="mb-4 grid grid-cols-2 gap-3">
               <div className="py-card p-3.5">
                 <div className="mb-1 flex items-center justify-between text-xs py-muted">
-                  <span>แรงตีที่ต้องใช้ (Power)</span>
+                  <span>ระยะตี · {result.shotLabel}</span>
                   <span
                     className={`px-1.5 py-0.5 text-[10px] ${
                       result.overClub
@@ -958,13 +1094,13 @@ export function PangyaCalculator() {
                 </div>
                 <div className="flex items-baseline gap-1">
                   <span className="font-mono text-3xl font-extrabold tracking-tight text-py-mint-deep sm:text-4xl">
-                    {result.powerPct.toFixed(1)}
+                    {result.effectiveYards.toFixed(1)}
                   </span>
-                  <span className="font-mono text-lg font-bold text-py-mint-deep">%</span>
+                  <span className="font-mono text-lg font-bold text-py-mint-deep">y</span>
                 </div>
                 <div className="mt-1 font-mono text-xs text-py-ink-soft">
-                  ระยะจริง: <span className="font-bold text-py-ink">{result.effectiveYards.toFixed(1)}</span>{" "}
-                  <span className="py-muted">y</span>
+                  แถบพลัง: <span className="font-bold text-py-ink">{result.powerPct.toFixed(1)}</span>
+                  <span className="py-muted">%</span>
                 </div>
               </div>
               <div className="py-card p-3.5">
@@ -994,7 +1130,7 @@ export function PangyaCalculator() {
               <div className="mb-1.5 flex items-center justify-between text-[11px] py-muted">
                 <span>แถบพลังปังย่า (Power Bar & Caliper)</span>
                 <span className="font-mono text-py-mint-deep">
-                  Caliper: <strong>{result.effectiveYards.toFixed(1)}y</strong>
+                  ระยะตี: <strong>{result.effectiveYards.toFixed(1)}y</strong>
                 </span>
               </div>
               <div className="relative h-7 overflow-hidden rounded-lg border-2 border-py-cyan/35 bg-white">
@@ -1087,6 +1223,8 @@ export function PangyaCalculator() {
                 <span className="text-right font-mono text-py-ink">{signed(result.terrainAdjYards, "y")}</span>
                 <span>• ระยะชดเชยท่าตี/สปิน (Shot/Spin):</span>
                 <span className="text-right font-mono text-py-ink">{signed(result.shotAdjYards, "y")}</span>
+                <span>• ชดเชยแรงเซิร์ฟ (bias):</span>
+                <span className="text-right font-mono text-py-ink">{signed(powerBiasYards, "y")}</span>
                 <span>• จุดเล็งจากลม (sin×wind×HWI):</span>
                 <span className="text-right font-mono text-py-sky">{aimWord(result.windAimPb)}</span>
                 <span>• จุดเล็งจากสโลป/เคิร์ฟ (Slope/Curve):</span>
@@ -1119,12 +1257,13 @@ export function PangyaCalculator() {
                 (ประมาณ 2.5 ช่องกรีนมาตรฐาน)
               </li>
               <li>
-                <strong className="text-py-ink">Caliper (ระยะจริง):</strong> เทียบตัวเลขระยะบนแถบพลังให้ตรงกับค่า{" "}
-                <em>ระยะจริง (y)</em>
+                <strong className="text-py-ink">Caliper (ระยะตี):</strong> คาลิเบรตความกว้างแถบเป็น{" "}
+                <em>px คงที่</em> ให้ตรงเกจในเกมครั้งเดียว (จำในเครื่อง) — ไม่ยืดตามหน้าต่าง
               </li>
               <li>
-                <strong className="text-py-ink">ไม้บรรทัดช่องกรีน:</strong> ยืดให้{" "}
-                <em>1 ขีด = 1 ช่องกรีน</em> ทาบเส้น PIN ที่หลุม แล้ววางตีตรงเข็ม (เลขกลม 1, 2, 3…)
+                <strong className="text-py-ink">ไกด์ลายช่อง+ลม:</strong> คาลิเบรต{" "}
+                <em>1 ช่อง = กี่ px</em> ครั้งเดียว (จำในเครื่อง) แถบไม่ยืดตามหน้าต่าง —
+                ทาบเส้นแดงที่ PIN แล้ววางตีตรงเข็มฟ้า
               </li>
             </ul>
           </div>
@@ -1158,8 +1297,12 @@ export function PangyaCalculator() {
         aimAngleDeg={result.aimAngleDeg}
         aimArrow={result.aimArrow}
         aimDirText={result.aimDirText}
-        scale={aimPbScale}
-        onScale={setAimPbScale}
+        windSpeed={windSpeed}
+        windAngle90={windAngle90}
+        compassDeg={compassDeg}
+        windLabel={windLabel}
+        pxPerGrid={pxPerGrid}
+        onPxPerGrid={setPxPerGrid}
         opacity={aimPbOpacity}
         onOpacity={setAimPbOpacity}
       />
@@ -1172,8 +1315,8 @@ export function PangyaCalculator() {
         clubDist={club.dist}
         powerPct={result.powerPct}
         effectiveYards={result.effectiveYards}
-        scale={caliperScale}
-        onScale={setCaliperScale}
+        barPx={caliperBarPx}
+        onBarPx={setCaliperBarPx}
         opacity={caliperOpacity}
         onOpacity={setCaliperOpacity}
       />

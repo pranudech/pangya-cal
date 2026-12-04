@@ -28,6 +28,8 @@ export type CalcInput = {
   hwiMult: number;
   elevMult: number;
   slopeMult: number;
+  /** Extra yards added to power (server tune). + = hit harder. */
+  powerBiasYards?: number;
 };
 
 export type CalcResult = {

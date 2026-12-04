@@ -183,17 +183,17 @@ export function FloatingHud({
         <div className="grid grid-cols-2 gap-2">
           <div className="py-card border-py-mint p-2.5">
             <div className="flex items-center justify-between text-[10px] py-label">
-              <span>แรงตี (POWER)</span>
+              <span>ระยะตี</span>
               <span className="font-mono font-bold text-py-mint-deep">
                 {clubName} • {result.shotLabel}
               </span>
             </div>
             <div className="mt-0.5 flex items-baseline gap-1">
               <span className="font-mono text-2xl font-extrabold text-py-mint-deep">
-                {result.powerPct.toFixed(1)}%
+                {result.effectiveYards.toFixed(1)}y
               </span>
               <span className="font-mono text-xs text-py-ink-soft">
-                ({result.effectiveYards.toFixed(1)}y)
+                ({result.powerPct.toFixed(1)}%)
               </span>
             </div>
           </div>

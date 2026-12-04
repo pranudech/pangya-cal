@@ -67,6 +67,20 @@ describe("calculate (community HWI)", () => {
     assert.ok(up.effectiveHwi < down.effectiveHwi);
     assert.ok(up.elevAdjYards > 0);
     assert.ok(down.elevAdjYards < 0);
+    assert.ok(Math.abs(down.elevAdjYards) < Math.abs(up.elevAdjYards));
+    assert.ok(Math.abs(down.elevAdjYards - -4) < 0.01); // dunk −10m × 0.4
+  });
+
+  it("dunk and toma downhill profiles stay independent", () => {
+    const dunk = calculate({ ...base280(), elevation: -10, windSpeed: 0 });
+    const toma = calculate({
+      ...base280(),
+      shotType: "toma",
+      elevation: -10,
+      windSpeed: 0,
+    });
+    assert.ok(Math.abs(dunk.elevAdjYards - -4) < 0.01);
+    assert.ok(Math.abs(toma.elevAdjYards - -6.7) < 0.01);
   });
 
   it("ball slope left (−) aims right (+PB)", () => {
@@ -81,6 +95,28 @@ describe("calculate (community HWI)", () => {
     const r = calculate({ ...base280(), shotType: "bs", windSpeed: 0 });
     assert.equal(r.shotLabel, "Backspin");
     assert.ok(Math.abs(r.shotAdjYards - 17) < 0.01);
+  });
+
+  it("tomahawk aim HWI higher; power bias is external per shot", () => {
+    const dunk = calculate({ ...base280(), shotType: "normal", windSpeed: 0 });
+    const toma = calculate({ ...base280(), shotType: "toma", windSpeed: 0 });
+    assert.equal(dunk.shotAdjYards, 0);
+    assert.equal(toma.shotAdjYards, 0);
+    assert.ok(toma.effectiveHwi > dunk.effectiveHwi);
+    const dunkBiased = calculate({
+      ...base280(),
+      shotType: "normal",
+      windSpeed: 0,
+      powerBiasYards: 17,
+    });
+    const tomaBiased = calculate({
+      ...base280(),
+      shotType: "toma",
+      windSpeed: 0,
+      powerBiasYards: 3,
+    });
+    assert.ok(Math.abs(dunkBiased.effectiveYards - dunk.effectiveYards - 17) < 0.01);
+    assert.ok(Math.abs(tomaBiased.effectiveYards - toma.effectiveYards - 3) < 0.01);
   });
 });
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { calculate } from "@/lib/calculate";
-import { cloneClubs, compassDegFromWind, PRESET_KEYS } from "@/lib/clubs";
+import { cloneClubs, compassDegFromWind, PRESET_KEYS, windFromCompassDeg } from "@/lib/clubs";
 import { COURSES, getCourse } from "@/lib/courses";
 import {
   clampCaliperBarPx,
@@ -41,6 +41,7 @@ import { FloatingHud } from "./FloatingHud";
 import { StancePanel } from "./StancePanel";
 import { WindDialMini } from "./WindArrow3D";
 import { WindDialLoupe } from "./WindDialLoupe";
+import { WindAngleReader } from "./WindAngleReader";
 
 const SHOTS: { id: ShotType; title: string; sub: string }[] = [
   { id: "normal", title: "Normal / Dunk", sub: "ตีปกติ / ดังก์" },
@@ -95,8 +96,11 @@ export function PangyaCalculator() {
   const [caliperBarPx, setCaliperBarPxState] = useState(560);
   const [caliperOpacity, setCaliperOpacityState] = useState(92);
   const [aimPbOpen, setAimPbOpen] = useState(false);
+  const [windReaderOpen, setWindReaderOpen] = useState(false);
   const [pxPerGrid, setPxPerGridState] = useState(36);
   const [aimPbOpacity, setAimPbOpacityState] = useState(78);
+  /** null = show committed club.dist; string = mid-edit so empty/partial typing works */
+  const [clubDistDraft, setClubDistDraft] = useState<string | null>(null);
 
   useEffect(() => {
     setPxPerGridState(loadPxPerGrid());
@@ -212,9 +216,11 @@ export function PangyaCalculator() {
   function applyPreset(key: PresetKey) {
     setPreset(key);
     setClubs(cloneClubs(key));
+    setClubDistDraft(null);
   }
 
   function updateClubDist(raw: string) {
+    setClubDistDraft(raw);
     const parsed = parseFloat(raw);
     if (Number.isNaN(parsed) || parsed < 20) return;
     setClubs((prev) =>
@@ -269,6 +275,16 @@ export function PangyaCalculator() {
       closePipWindow(aimPbPipRef.current);
       aimPbPipRef.current = null;
     }
+  }
+
+  function applyWindFromCompass(deg: number) {
+    const w = windFromCompassDeg(deg);
+    setWindAngle90(w.windAngle90);
+    setWindVertical(w.windVertical);
+    setWindHorizontal(w.windHorizontal);
+    showToast(
+      `ตั้งลม ${w.windAngle90}° · ${w.windVertical === "tail" ? "ตาม" : "ทวน"} · ${w.windHorizontal === "left" ? "ซ้าย" : "ขวา"}`,
+    );
   }
 
   async function handleOpenPip() {
@@ -592,6 +608,13 @@ export function PangyaCalculator() {
             </button>
             <button
               type="button"
+              onClick={() => setWindReaderOpen(true)}
+              className="py-btn-sky flex items-center gap-1.5 px-3 py-2 text-xs transition active:scale-95"
+            >
+              อ่านองศาลม
+            </button>
+            <button
+              type="button"
               onClick={handleOpenPip}
               className="py-chip flex items-center gap-1.5 px-3 py-2 text-xs transition active:scale-95"
             >
@@ -628,11 +651,12 @@ export function PangyaCalculator() {
                 <div className="py-card flex items-center px-2 py-0.5">
                   <input
                     type="number"
-                    value={club.dist}
+                    value={clubDistDraft ?? club.dist}
                     step={1}
                     min={50}
                     max={450}
                     onChange={(e) => updateClubDist(e.target.value)}
+                    onBlur={() => setClubDistDraft(null)}
                     className="w-12 bg-transparent text-right font-mono font-bold text-py-mint-deep focus:outline-none"
                   />
                   <span className="ml-1 font-mono py-muted">y</span>
@@ -647,7 +671,10 @@ export function PangyaCalculator() {
                   <button
                     key={c.id}
                     type="button"
-                    onClick={() => setSelectedClubId(c.id)}
+                    onClick={() => {
+                      setSelectedClubId(c.id);
+                      setClubDistDraft(null);
+                    }}
                     className={`px-1 py-1.5 text-center transition ${
                       selected
                         ? "py-chip-sky-active font-bold"
@@ -1319,6 +1346,13 @@ export function PangyaCalculator() {
         onBarPx={setCaliperBarPx}
         opacity={caliperOpacity}
         onOpacity={setCaliperOpacity}
+      />
+
+      <WindAngleReader
+        open={windReaderOpen}
+        onClose={() => setWindReaderOpen(false)}
+        windSpeed={windSpeed}
+        onApply={applyWindFromCompass}
       />
     </div>
   );

@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { calculate } from "./calculate";
-import { CLUB_PROFILES, compassDegFromWind } from "./clubs";
+import {
+  CLUB_PROFILES,
+  clubsFromAnchors,
+  compassDegFromWind,
+  windFromCompassDeg,
+} from "./clubs";
 
 const base280 = () => ({
   club: CLUB_PROFILES[280][0],
@@ -97,12 +102,12 @@ describe("calculate (community HWI)", () => {
     assert.ok(Math.abs(r.shotAdjYards - 17) < 0.01);
   });
 
-  it("tomahawk aim HWI higher; power bias is external per shot", () => {
+  it("tomahawk aim HWI lower than dunk; power bias is external per shot", () => {
     const dunk = calculate({ ...base280(), shotType: "normal", windSpeed: 0 });
     const toma = calculate({ ...base280(), shotType: "toma", windSpeed: 0 });
     assert.equal(dunk.shotAdjYards, 0);
     assert.equal(toma.shotAdjYards, 0);
-    assert.ok(toma.effectiveHwi > dunk.effectiveHwi);
+    assert.ok(toma.effectiveHwi < dunk.effectiveHwi);
     const dunkBiased = calculate({
       ...base280(),
       shotType: "normal",
@@ -126,5 +131,20 @@ describe("compassDegFromWind", () => {
     assert.equal(compassDegFromWind(45, "head", "right"), 135);
     assert.equal(compassDegFromWind(45, "head", "left"), 225);
     assert.equal(compassDegFromWind(45, "tail", "left"), 315);
+  });
+
+  it("windFromCompassDeg round-trips", () => {
+    for (const deg of [0, 45, 90, 135, 180, 225, 270, 315]) {
+      const w = windFromCompassDeg(deg);
+      assert.equal(compassDegFromWind(w.windAngle90, w.windVertical, w.windHorizontal), deg);
+    }
+  });
+});
+
+describe("clubsFromAnchors", () => {
+  it("sets 1W/2I and adds lolo yards", () => {
+    const bag = clubsFromAnchors(280, 260, 180, 8);
+    assert.equal(bag.find((c) => c.id === "1W")!.dist, 268);
+    assert.equal(bag.find((c) => c.id === "2I")!.dist, 188);
   });
 });

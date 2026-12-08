@@ -44,7 +44,8 @@ function shotProfile(shotType: ShotType, spin: number): ShotProfile {
     return {
       shotAdjYards: 0,
       shotLabel: "Tomahawk",
-      shotHwiMult: 1.18,
+      // Live: aimed 2.3y left, ball still left of pin 1.76y → true ~0.54y (×0.235).
+      shotHwiMult: 0.28,
       elevHwiK: 0.01,
       // Toma: Otaku downhill 0.67; low bias default (+3) — carries farther than dunk.
       downhillPerM: 0.67,

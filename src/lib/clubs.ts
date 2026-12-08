@@ -69,6 +69,27 @@ export function cloneClubs(preset: PresetKey): Club[] {
   return CLUB_PROFILES[preset].map((c) => ({ ...c }));
 }
 
+/** Rebuild bag from 1W / 2I anchors (+ optional Lolo yards), keep HWI/loft from preset. */
+export function clubsFromAnchors(
+  preset: PresetKey,
+  dist1W: number,
+  dist2I: number,
+  lolo = 0,
+): Club[] {
+  const base = cloneClubs(preset);
+  const t1 = base.find((c) => c.id === "1W")!.dist;
+  const t2 = base.find((c) => c.id === "2I")!.dist;
+  const w1 = dist1W + lolo;
+  const i2 = dist2I + lolo;
+  const span = t2 - t1 || 1;
+  return base.map((c) => {
+    if (c.id === "1W") return { ...c, dist: w1 };
+    if (c.id === "2I") return { ...c, dist: i2 };
+    const t = (c.dist - t1) / span;
+    return { ...c, dist: Math.round(w1 + t * (i2 - w1)) };
+  });
+}
+
 export function compassDegFromWind(
   windAngle90: number,
   windVertical: "tail" | "head",
@@ -78,4 +99,17 @@ export function compassDegFromWind(
   if (windVertical === "head" && windHorizontal === "right") return 180 - windAngle90;
   if (windVertical === "head" && windHorizontal === "left") return 180 + windAngle90;
   return 360 - windAngle90;
+}
+
+/** Inverse of compassDegFromWind — used when locking the wind-match overlay. */
+export function windFromCompassDeg(deg360: number): {
+  windAngle90: number;
+  windVertical: "tail" | "head";
+  windHorizontal: "left" | "right";
+} {
+  let d = ((Math.round(deg360) % 360) + 360) % 360;
+  if (d <= 90) return { windVertical: "tail", windHorizontal: "right", windAngle90: d };
+  if (d <= 180) return { windVertical: "head", windHorizontal: "right", windAngle90: 180 - d };
+  if (d <= 270) return { windVertical: "head", windHorizontal: "left", windAngle90: d - 180 };
+  return { windVertical: "tail", windHorizontal: "left", windAngle90: 360 - d };
 }

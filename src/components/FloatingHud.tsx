@@ -1,21 +1,24 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CalcResult } from "@/lib/types";
+import { WindAngleReader } from "./WindAngleReader";
 
 type Props = {
   open: boolean;
   showFallbackNotice: boolean;
   onClose: () => void;
   onOpenPip: () => void;
+  onOpenCaliper: () => void;
+  onOpenAimGuide: () => void;
+  onApplyWind: (compassDeg: number) => void;
+  onReset: () => void;
   distance: number;
   elevation: number;
   windSpeed: number;
   windAngle90: number;
   clubName: string;
   result: CalcResult;
-  rulerScale: number;
-  onRulerScale: (pct: number) => void;
   onSync: (field: "dist" | "elev" | "wind" | "angle", value: string) => void;
 };
 
@@ -24,18 +27,25 @@ export function FloatingHud({
   showFallbackNotice,
   onClose,
   onOpenPip,
+  onOpenCaliper,
+  onOpenAimGuide,
+  onApplyWind,
+  onReset,
   distance,
   elevation,
   windSpeed,
   windAngle90,
   clubName,
   result,
-  rulerScale,
-  onRulerScale,
   onSync,
 }: Props) {
   const hudRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
+  const [windOpen, setWindOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) setWindOpen(false);
+  }, [open]);
 
   useEffect(() => {
     const hud = hudRef.current;
@@ -102,25 +112,10 @@ export function FloatingHud({
 
   if (!open) return null;
 
-  const dirThai =
-    result.absAimPb < 0.01 ? "เล็งตรงหลุม" : result.totalAimPb < 0 ? "เล็งซ้าย" : "เล็งขวา";
-  const aimMarkerPct = Math.max(4, Math.min(96, 50 + (result.totalAimPb / 2.5) * 50));
-  const ticks = [];
-  for (let p = 5; p < 100; p += 5) {
-    const major = p % 10 === 0;
-    ticks.push(
-      <div
-        key={p}
-        style={{ left: `${p}%` }}
-        className={`absolute top-0 ${major ? "h-full w-px bg-white/70" : "h-1/2 w-px bg-white/35"}`}
-      />,
-    );
-  }
-
   return (
     <div
       ref={hudRef}
-      className="py-hud fixed bottom-5 right-5 z-50 w-[410px] max-w-[95vw] overflow-hidden rounded-2xl select-none"
+      className="py-hud fixed bottom-5 right-5 z-50 w-[400px] max-w-[95vw] overflow-hidden rounded-2xl select-none"
     >
       <div
         ref={headerRef}
@@ -128,9 +123,7 @@ export function FloatingHud({
       >
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#041018]/70" />
-          <span className="text-xs font-bold tracking-wide">
-            PANGYA HUD • ไกด์ลอยทับหน้าจอ (ลากย้ายได้)
-          </span>
+          <span className="text-xs font-bold tracking-wide">โหมดตี • ลากย้ายได้</span>
         </div>
         <div className="flex items-center gap-1.5">
           <button
@@ -138,7 +131,7 @@ export function FloatingHud({
             onClick={onOpenPip}
             className="rounded-full border border-[#041018]/30 bg-black/15 px-2 py-0.5 text-[10px] font-bold text-[#041018] transition hover:bg-black/25"
           >
-            แยกจอ PiP ↗
+            ลอยเหนือเกม ↗
           </button>
           <button
             type="button"
@@ -150,13 +143,45 @@ export function FloatingHud({
         </div>
       </div>
 
-      <div className="space-y-2.5 p-3 text-xs">
+      <div className="max-h-[min(78vh,640px)] space-y-2.5 overflow-y-auto p-3 text-xs">
         {showFallbackNotice && (
           <div className="rounded-xl border border-py-gold/50 bg-amber-500/15 px-2.5 py-1.5 text-[11px] leading-snug text-py-gold">
-            กรอบพรีวิวนี้จำกัดการเปิดหน้าต่างแยก (PiP) ระบบจึงเปิด{" "}
-            <strong>โหมด HUD ลอยในหน้านี้</strong> ให้แทน สามารถลากย้ายตำแหน่งและปรับขนาดไม้บรรทัดได้ทันที
+            เบราว์เซอร์ไม่รองรับหน้าต่างแยก — ใช้โหมดลอยในหน้านี้แทน
           </div>
         )}
+
+        <div className="grid grid-cols-4 gap-1">
+          <button
+            type="button"
+            onClick={onOpenCaliper}
+            className="py-btn-gold rounded-lg px-1.5 py-1.5 text-[10px] font-semibold transition active:scale-95"
+          >
+            ไม้บรรทัด
+          </button>
+          <button
+            type="button"
+            onClick={onOpenAimGuide}
+            className="py-btn-sky rounded-lg px-1.5 py-1.5 text-[10px] font-semibold transition active:scale-95"
+          >
+            ไกด์เล็ง
+          </button>
+          <button
+            type="button"
+            onClick={() => setWindOpen((v) => !v)}
+            className={`rounded-lg px-1.5 py-1.5 text-[10px] font-semibold transition active:scale-95 ${
+              windOpen ? "py-btn-sky" : "py-chip"
+            }`}
+          >
+            อ่านลม
+          </button>
+          <button
+            type="button"
+            onClick={onReset}
+            className="py-btn-rose rounded-lg px-1.5 py-1.5 text-[10px] font-semibold transition active:scale-95"
+          >
+            รีเซ็ต
+          </button>
+        </div>
 
         <div className="py-card grid grid-cols-4 gap-1.5 p-2">
           {(
@@ -180,6 +205,16 @@ export function FloatingHud({
           ))}
         </div>
 
+        {windOpen && (
+          <WindAngleReader
+            open
+            variant="panel"
+            windSpeed={windSpeed}
+            onClose={() => setWindOpen(false)}
+            onApply={onApplyWind}
+          />
+        )}
+
         <div className="grid grid-cols-2 gap-2">
           <div className="py-card border-py-mint p-2.5">
             <div className="flex items-center justify-between text-[10px] py-label">
@@ -199,7 +234,7 @@ export function FloatingHud({
           </div>
           <div className="py-card border-py-sky p-2.5">
             <div className="flex items-center justify-between text-[10px] py-label">
-              <span>จุดเล็ง (AIM)</span>
+              <span>จุดเล็ง</span>
               <span className="font-mono font-bold text-py-gold-deep">
                 {result.absAimGrids.toFixed(2)} กรีน
               </span>
@@ -212,77 +247,9 @@ export function FloatingHud({
             </div>
             <div className="mt-0.5 font-mono text-[10px] font-bold text-py-ink">
               {result.aimAngleDeg.toFixed(2)}°{" "}
-              {result.aimArrow === "←" ? "ซ้าย" : result.aimArrow === "→" ? "ขวา" : ""} · ห่างพินด้านข้าง{" "}
+              {result.aimArrow === "←" ? "ซ้าย" : result.aimArrow === "→" ? "ขวา" : ""} · ห่างพิน{" "}
               {result.absAimYards.toFixed(1)}y
             </div>
-          </div>
-        </div>
-
-        <div className="py-card p-2.5">
-          <div className="mb-1.5 flex items-center justify-between text-[10px]">
-            <span className="font-semibold text-py-gold-deep">📏 ไม้บรรทัดเกจพลัง (0% - 100%)</span>
-            <div className="flex items-center gap-1.5">
-              <span className="py-muted">ปรับความกว้าง:</span>
-              <input
-                type="range"
-                min={65}
-                max={100}
-                value={rulerScale}
-                onChange={(e) => onRulerScale(Number(e.target.value))}
-                className="w-16"
-              />
-            </div>
-          </div>
-          <div className="mx-auto transition-all duration-150" style={{ width: `${rulerScale}%` }}>
-            <div className="relative h-8 overflow-hidden rounded-lg border-2 border-py-cyan/35 bg-white">
-              <div
-                className="pangya-bar-gradient h-full opacity-95"
-                style={{ width: `${result.clampedBarPct}%` }}
-              />
-              <div className="pointer-events-none absolute inset-0">{ticks}</div>
-              <div
-                className="absolute top-0 bottom-0 w-[3px] bg-py-danger shadow-[0_0_12px_#3ec8ff]"
-                style={{ left: `${result.clampedBarPct}%` }}
-              >
-                <div className="absolute -top-0.5 -left-1.5 h-0 w-0 border-t-[6px] border-r-[4px] border-l-[4px] border-t-py-cyan border-r-transparent border-l-transparent" />
-              </div>
-            </div>
-            <div className="mt-0.5 flex justify-between px-0.5 font-mono text-[9px] py-muted">
-              <span>0</span>
-              <span>10</span>
-              <span>20</span>
-              <span>30</span>
-              <span>40</span>
-              <span>50</span>
-              <span>60</span>
-              <span>70</span>
-              <span>80</span>
-              <span>90</span>
-              <span>100%</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="py-card p-2.5">
-          <div className="mb-1 flex items-center justify-between text-[10px]">
-            <span className="font-semibold text-py-sky">🎯 ไม้บรรทัดเล็งซ้าย/ขวา (PB Ruler)</span>
-            <span className="font-mono text-py-cyan">
-              {dirThai} {result.absAimPb.toFixed(2)} PB
-            </span>
-          </div>
-          <div className="relative flex h-7 items-center overflow-hidden rounded-lg border-2 border-py-cyan/30 bg-gradient-to-r from-sky-50 via-white to-emerald-50">
-            <div className="absolute top-0 bottom-0 left-1/2 z-10 w-0.5 bg-py-cyan" />
-            <div className="flex w-full justify-between px-4 font-mono text-[9px] py-muted">
-              <span>-2PB</span>
-              <span>-1PB</span>
-              <span className="font-bold text-py-ink">PIN</span>
-              <span>+1PB</span>
-              <span>+2PB</span>
-            </div>
-            <div
-              className="absolute top-1/2 z-20 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-py-cyan shadow-[0_0_10px_#3ec8ff] transition-all duration-150"
-              style={{ left: `${aimMarkerPct}%` }}
-            />
           </div>
         </div>
       </div>

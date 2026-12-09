@@ -41,8 +41,6 @@ import { FloatingHud } from "./FloatingHud";
 import { StancePanel } from "./StancePanel";
 import { WindDialMini } from "./WindArrow3D";
 import { WindDialLoupe } from "./WindDialLoupe";
-import { WindAngleReader } from "./WindAngleReader";
-
 const SHOTS: { id: ShotType; title: string; sub: string }[] = [
   { id: "normal", title: "Normal / Dunk", sub: "ตีปกติ / ดังก์" },
   { id: "bs", title: "Backspin (BS)", sub: "สปินถอยหลัง" },
@@ -92,11 +90,9 @@ export function PangyaCalculator() {
   const [hudOpen, setHudOpen] = useState(false);
   const [hudFallback, setHudFallback] = useState(false);
   const [rulerOpen, setRulerOpen] = useState(false);
-  const [rulerScale, setRulerScale] = useState(100);
   const [caliperBarPx, setCaliperBarPxState] = useState(560);
   const [caliperOpacity, setCaliperOpacityState] = useState(92);
   const [aimPbOpen, setAimPbOpen] = useState(false);
-  const [windReaderOpen, setWindReaderOpen] = useState(false);
   const [pxPerGrid, setPxPerGridState] = useState(36);
   const [aimPbOpacity, setAimPbOpacityState] = useState(78);
   /** null = show committed club.dist; string = mid-edit so empty/partial typing works */
@@ -575,64 +571,14 @@ export function PangyaCalculator() {
             <button
               type="button"
               onClick={() => {
-                setRulerOpen(true);
-                showToast(`เปิด Caliper — ล็อกแถบ ${caliperBarPx}px (จำในเครื่องแล้ว)`);
+                setHudOpen((v) => !v);
+                setHudFallback(false);
               }}
-              className="py-btn-gold flex items-center gap-1.5 px-3.5 py-2 text-xs transition active:scale-95"
+              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs transition active:scale-95 ${
+                hudOpen ? "py-btn-primary" : "py-btn-sky"
+              }`}
             >
-              ไม้บรรทัดวัดระยะ
-            </button>
-            <button
-              type="button"
-              onClick={handleOpenCaliperPip}
-              className="py-btn-sky flex items-center gap-1.5 px-3 py-2 text-xs transition active:scale-95"
-            >
-              Caliper ลอยเหนือเกม
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAimPbOpen(true);
-                showToast(`เปิดไกด์ — ขนาดล็อก 1 ช่อง = ${pxPerGrid}px (จำในเครื่องแล้ว)`);
-              }}
-              className="py-btn-sky flex items-center gap-1.5 px-3 py-2 text-xs transition active:scale-95"
-            >
-              ไกด์ลายช่อง+ลม
-            </button>
-            <button
-              type="button"
-              onClick={handleOpenAimPbPip}
-              className="py-chip flex items-center gap-1.5 px-3 py-2 text-xs transition active:scale-95"
-            >
-              ไกด์ลอยเหนือเกม
-            </button>
-            <button
-              type="button"
-              onClick={() => setWindReaderOpen(true)}
-              className="py-btn-sky flex items-center gap-1.5 px-3 py-2 text-xs transition active:scale-95"
-            >
-              อ่านองศาลม
-            </button>
-            <button
-              type="button"
-              onClick={handleOpenPip}
-              className="py-chip flex items-center gap-1.5 px-3 py-2 text-xs transition active:scale-95"
-            >
-              HUD เต็ม
-            </button>
-            <button
-              type="button"
-              onClick={() => setHudOpen((v) => !v)}
-              className="py-chip flex items-center gap-1.5 px-3 py-2 text-xs transition active:scale-95"
-            >
-              HUD ในหน้า
-            </button>
-            <button
-              type="button"
-              onClick={resetInputs}
-              className="py-btn-rose flex items-center gap-1.5 px-3.5 py-2 text-xs transition active:scale-95"
-            >
-              รีเซ็ต
+              {hudOpen ? "ปิดโหมดตี" : "โหมดตี"}
             </button>
           </div>
         </div>
@@ -1302,14 +1248,22 @@ export function PangyaCalculator() {
         showFallbackNotice={hudFallback}
         onClose={() => setHudOpen(false)}
         onOpenPip={handleOpenPip}
+        onOpenCaliper={() => {
+          setRulerOpen(true);
+          showToast(`เปิด Caliper — ล็อกแถบ ${caliperBarPx}px (จำในเครื่องแล้ว)`);
+        }}
+        onOpenAimGuide={() => {
+          setAimPbOpen(true);
+          showToast(`เปิดไกด์ — ขนาดล็อก 1 ช่อง = ${pxPerGrid}px (จำในเครื่องแล้ว)`);
+        }}
+        onApplyWind={applyWindFromCompass}
+        onReset={resetInputs}
         distance={distance}
         elevation={elevation}
         windSpeed={windSpeed}
         windAngle90={windAngle90}
         clubName={club.name}
         result={result}
-        rulerScale={rulerScale}
-        onRulerScale={setRulerScale}
         onSync={syncFromHud}
       />
 
@@ -1348,12 +1302,6 @@ export function PangyaCalculator() {
         onOpacity={setCaliperOpacity}
       />
 
-      <WindAngleReader
-        open={windReaderOpen}
-        onClose={() => setWindReaderOpen(false)}
-        windSpeed={windSpeed}
-        onApply={applyWindFromCompass}
-      />
     </div>
   );
 }

@@ -15,11 +15,19 @@ type Props = {
   onClose: () => void;
   windSpeed: number;
   onApply: (compassDeg: number) => void;
+  /** panel = embed inside floating HUD; modal = full-screen sheet */
+  variant?: "modal" | "panel";
 };
 
 type Mode = "idle" | "paste" | "share";
 
-export function WindAngleReader({ open, onClose, windSpeed, onApply }: Props) {
+export function WindAngleReader({
+  open,
+  onClose,
+  windSpeed,
+  onApply,
+  variant = "modal",
+}: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -143,10 +151,11 @@ export function WindAngleReader({ open, onClose, windSpeed, onApply }: Props) {
   const label = Math.round(pangyaAngleLabel(deg));
   const mapped = windFromCompassDeg(deg);
   const mappedText = `${mapped.windVertical === "tail" ? "ตามลม" : "ทวนลม"}เฉียง${mapped.windHorizontal === "left" ? "ซ้าย" : "ขวา"} (${mapped.windAngle90}°)`;
+  const isPanel = variant === "panel";
 
-  return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/35 p-3 sm:items-center">
-      <div className="py-panel flex max-h-[92vh] w-full max-w-md flex-col overflow-auto p-4 shadow-2xl">
+  const body = (
+    <>
+      {!isPanel && (
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold text-py-cyan-deep">อ่านองศาลม</h2>
@@ -156,95 +165,110 @@ export function WindAngleReader({ open, onClose, windSpeed, onApply }: Props) {
             ✕
           </button>
         </div>
+      )}
 
-        <div className="mb-3 grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            className="py-btn-sky py-2 text-xs"
-            disabled={busy}
-            onClick={() => fileRef.current?.click()}
-          >
-            เลือกรูป / แคป
-          </button>
-          <button type="button" className="py-btn-sky py-2 text-xs" disabled={busy} onClick={startShare}>
-            แชร์จอเกม
-          </button>
+      <div className={`grid grid-cols-2 gap-2 ${isPanel ? "mb-2" : "mb-3"}`}>
+        <button
+          type="button"
+          className="py-btn-sky py-2 text-xs"
+          disabled={busy}
+          onClick={() => fileRef.current?.click()}
+        >
+          เลือกรูป / แคป
+        </button>
+        <button type="button" className="py-btn-sky py-2 text-xs" disabled={busy} onClick={startShare}>
+          แชร์จอเกม
+        </button>
+      </div>
+      <p className={`text-[11px] text-py-muted ${isPanel ? "mb-2" : "mb-3"}`}>
+        Ctrl+V วางรูป · แชร์จอครอปมุมขวาล่างให้อัตโนมัติ
+      </p>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void ingestFile(f);
+          e.target.value = "";
+        }}
+      />
+
+      <video ref={videoRef} className="hidden" muted playsInline />
+
+      {mode === "share" && (
+        <button
+          type="button"
+          className={`py-chip w-full py-1.5 text-xs ${isPanel ? "mb-2" : "mb-3"}`}
+          disabled={busy}
+          onClick={recaptureShare}
+        >
+          จับเฟรมใหม่จากจอที่แชร์
+        </button>
+      )}
+
+      {previewUrl && (
+        <div className={`overflow-hidden rounded-xl border border-py-cyan/20 bg-slate-900 ${isPanel ? "mb-2" : "mb-3"}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={previewUrl}
+            alt="wind dial crop"
+            className={`mx-auto object-contain ${isPanel ? "max-h-28" : "max-h-48"}`}
+          />
         </div>
-        <p className="mb-3 text-[11px] text-py-muted">
-          วางรูปจากคลิปบอร์ดได้เลย (Ctrl+V) · แชร์จอจะครอปมุมขวาล่างให้อัตโนมัติ
-        </p>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void ingestFile(f);
-            e.target.value = "";
-          }}
-        />
+      )}
 
-        <video ref={videoRef} className="hidden" muted playsInline />
+      {error && <p className="mb-2 text-xs font-semibold text-rose-600">{error}</p>}
+      {busy && <p className="mb-2 text-xs text-py-muted">กำลังวิเคราะห์…</p>}
 
-        {mode === "share" && (
-          <button
-            type="button"
-            className="py-chip mb-3 w-full py-1.5 text-xs"
-            disabled={busy}
-            onClick={recaptureShare}
-          >
-            จับเฟรมใหม่จากจอที่แชร์
-          </button>
-        )}
-
-        {previewUrl && (
-          <div className="mb-3 overflow-hidden rounded-xl border border-py-cyan/20 bg-slate-900">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={previewUrl} alt="wind dial crop" className="mx-auto max-h-48 object-contain" />
+      {result && (
+        <div className="rounded-xl border border-py-cyan/20 bg-sky-50/80 p-2.5">
+          <div className="mb-1 flex items-baseline justify-between">
+            <span className="text-xs text-py-muted">องศาที่อ่านได้</span>
+            <span className="font-mono text-xl font-black text-py-cyan-deep">{label}°</span>
           </div>
-        )}
-
-        {error && <p className="mb-2 text-xs font-semibold text-rose-600">{error}</p>}
-        {busy && <p className="mb-2 text-xs text-py-muted">กำลังวิเคราะห์…</p>}
-
-        {result && (
-          <div className="mb-3 rounded-xl border border-py-cyan/20 bg-sky-50/80 p-3">
-            <div className="mb-1 flex items-baseline justify-between">
-              <span className="text-xs text-py-muted">องศาที่อ่านได้</span>
-              <span className="font-mono text-2xl font-black text-py-cyan-deep">{label}°</span>
-            </div>
-            <p className="mb-2 text-xs font-semibold text-py-ink">{mappedText}</p>
-            <p className="mb-2 font-mono text-[11px] text-py-muted">
-              compass {deg}° · conf {(result.confidence * 100).toFixed(0)}% · blue {result.bluePixels}
-              <span className="ml-1 opacity-70">(แรงลมในเครื่องคิดตอนนี้ {windSpeed}m — ตั้งเอง)</span>
-            </p>
-            <div className="mb-2 flex gap-1">
-              <button type="button" className="py-chip flex-1" onClick={() => setDeg((d) => (((d - 5) % 360) + 360) % 360)}>
-                −5
-              </button>
-              <button type="button" className="py-chip flex-1" onClick={() => setDeg((d) => (((d - 1) % 360) + 360) % 360)}>
-                −1
-              </button>
-              <button type="button" className="py-chip flex-1" onClick={() => setDeg((d) => (d + 1) % 360)}>
-                +1
-              </button>
-              <button type="button" className="py-chip flex-1" onClick={() => setDeg((d) => (d + 5) % 360)}>
-                +5
-              </button>
-            </div>
-            <button
-              type="button"
-              className="py-btn-primary w-full py-2 text-xs"
-              onClick={() => {
-                onApply(deg);
-                onClose();
-              }}
-            >
-              ใช้องศานี้
+          <p className="mb-1.5 text-xs font-semibold text-py-ink">{mappedText}</p>
+          <p className="mb-2 font-mono text-[10px] text-py-muted">
+            compass {deg}° · conf {(result.confidence * 100).toFixed(0)}% · ลม {windSpeed}m
+          </p>
+          <div className="mb-2 flex gap-1">
+            <button type="button" className="py-chip flex-1" onClick={() => setDeg((d) => (((d - 5) % 360) + 360) % 360)}>
+              −5
+            </button>
+            <button type="button" className="py-chip flex-1" onClick={() => setDeg((d) => (((d - 1) % 360) + 360) % 360)}>
+              −1
+            </button>
+            <button type="button" className="py-chip flex-1" onClick={() => setDeg((d) => (d + 1) % 360)}>
+              +1
+            </button>
+            <button type="button" className="py-chip flex-1" onClick={() => setDeg((d) => (d + 5) % 360)}>
+              +5
             </button>
           </div>
-        )}
+          <button
+            type="button"
+            className="py-btn-primary w-full py-2 text-xs"
+            onClick={() => {
+              onApply(deg);
+              onClose();
+            }}
+          >
+            ใช้องศานี้
+          </button>
+        </div>
+      )}
+    </>
+  );
+
+  if (isPanel) {
+    return <div className="py-card max-h-[50vh] space-y-0 overflow-auto p-2.5">{body}</div>;
+  }
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/35 p-3 sm:items-center">
+      <div className="py-panel flex max-h-[92vh] w-full max-w-md flex-col overflow-auto p-4 shadow-2xl">
+        {body}
       </div>
     </div>
   );
